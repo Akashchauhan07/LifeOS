@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LifeOS - Forgot Password</title>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Dark Mode Theme Variables (Default) */
+    :root {
+      --bg-main: #03030a;
+      --screen-bg: linear-gradient(to bottom, rgba(15, 12, 38, 0.8), rgba(3, 3, 10, 0.95)),
+                   radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.15), transparent 70%),
+                   radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      --card-bg: rgba(18, 18, 38, 0.65);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --input-bg: rgba(13, 13, 28, 0.8);
+      --input-border: rgba(255, 255, 255, 0.12);
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --accent-purple: #8b5cf6;
+      --accent-blue: #3b82f6;
+      --error-color: #ef4444;
+    }
+
+    /* Light Mode Theme Variables */
+    body.light-mode {
+      --bg-main: #e2e8f0;
+      --screen-bg: linear-gradient(to bottom, #f8fafc, #f1f5f9),
+                   radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.1), transparent 70%),
+                   radial-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+      --card-bg: rgba(255, 255, 255, 0.85);
+      --card-border: rgba(0, 0, 0, 0.08);
+      --input-bg: rgba(241, 245, 249, 0.9);
+      --input-border: rgba(203, 213, 225, 0.8);
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --error-color: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      color: var(--text-main);
+    }
+
+    /* Mobile Frame Container */
+    .app-screen {
+      width: 100%;
+      max-width: 390px;
+      height: 844px;
+      background: var(--screen-bg);
+      background-size: 100% 100%, 100% 100%, 20px 20px;
+      border-radius: 36px;
+      border: 1px solid var(--card-border);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Header Navigation */
+    .header-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      z-index: 2;
+    }
+
+    .back-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 500;
+      transition: opacity 0.2s;
+    }
+
+    .back-btn:hover {
+      opacity: 0.8;
+    }
+
+    /* Theme Toggle Pill */
+    .theme-toggle {
+      display: flex;
+      align-items: center;
+      background: rgba(125, 125, 125, 0.15);
+      border-radius: 20px;
+      padding: 3px;
+      gap: 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-icon {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      color: var(--text-muted);
+      transition: all 0.3s ease;
+    }
+
+    .toggle-icon.active {
+      background: #6366f1;
+      color: #fff;
+    }
+
+    /* Top Lock Icon Badge */
+    .lock-avatar-container {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    .lock-avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.25) 0%, rgba(30, 27, 75, 0.4) 100%);
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 30px rgba(139, 92, 246, 0.3);
+    }
+
+    .lock-avatar svg {
+      color: #a78bfa;
+      width: 36px;
+      height: 36px;
+    }
+
+    /* Heading & Description */
+    .heading-section {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      padding: 0 10px;
+    }
+
+    /* Email Input Field */
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+
+    .input-label {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 14px;
+      color: var(--text-muted);
+      width: 18px;
+      height: 18px;
+    }
+
+    .custom-input {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 12px;
+      padding: 14px 14px 14px 42px;
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .custom-input:focus {
+      border-color: var(--accent-purple);
+    }
+
+    .custom-input.error {
+      border-color: var(--error-color) !important;
+    }
+
+    .error-msg {
+      font-size: 11px;
+      color: var(--error-color);
+      display: none;
+      margin-top: 2px;
+    }
+
+    /* Primary Button */
+    .btn-send {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      color: white;
+      background: linear-gradient(135deg, #7c3aed 0%, #3b82f6 100%);
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(124, 58, 237, 0.35);
+      transition: transform 0.1s, opacity 0.2s;
+    }
+
+    .btn-send:active {
+      transform: scale(0.98);
+    }
+
+    /* Paper Plane Graphic Section */
+    .graphic-container {
+      position: relative;
+      width: 100%;
+      height: 110px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 10px 0;
+    }
+
+    .plane-svg {
+      width: 180px;
+      height: 90px;
+    }
+
+    /* Bottom Glassmorphic Card */
+    .bottom-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .card-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    /* Secondary Sign In Button */
+    .btn-signin {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #a78bfa;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+
+    .btn-signin:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    /* Security Badge */
+    .security-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--text-muted);
+      font-size: 12px;
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    .security-badge svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-screen">
+    
+    <!-- Top Nav Header -->
+    <div class="header-nav">
+      <a href="lifeos.html" class="back-btn">
+        <i data-lucide="arrow-left"></i> Back
+      </a>
+
+      <!-- Theme Toggle Pill -->
+      <div class="theme-toggle" id="themeToggle">
+        <div class="toggle-icon" id="sunIcon"><i data-lucide="sun" style="width:14px; height:14px;"></i></div>
+        <div class="toggle-icon active" id="moonIcon"><i data-lucide="moon" style="width:14px; height:14px;"></i></div>
+      </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <div>
+      <!-- Lock Avatar Icon -->
+      <div class="lock-avatar-container">
+        <div class="lock-avatar">
+          <i data-lucide="lock"></i>
+        </div>
+      </div>
+
+      <!-- Title & Subtitle -->
+      <div class="heading-section">
+        <h1 class="title">Forgot Password?</h1>
+        <p class="subtitle">No worries! Enter your email and we’ll send you a reset link.</p>
+      </div>
+
+      <!-- Form -->
+      <form id="resetForm" novalidate>
+        <div class="input-group">
+          <label class="input-label">Email</label>
+          <div class="input-wrapper">
+            <i data-lucide="mail" class="input-icon"></i>
+            <input type="email" id="emailInput" class="custom-input" placeholder="Enter your email address" />
+          </div>
+          <span class="error-msg" id="emailError">Please enter a valid email address</span>
+        </div>
+
+        <button type="submit" class="btn-send">Send Reset Link</button>
+      </form>
+
+      <!-- Paper Plane Illustration -->
+      <div class="graphic-container">
+        <svg class="plane-svg" viewBox="0 0 200 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Dotted Arc -->
+          <path d="M20 75 C 60 95, 100 40, 115 60 C 125 75, 100 85, 90 70 C 80 50, 110 20, 145 20" 
+                stroke="#6366f1" stroke-width="2" stroke-dasharray="4 4" opacity="0.6"/>
+          <!-- Sparkles -->
+          <path d="M50 45 L52 50 L57 52 L52 54 L50 59 L48 54 L43 52 L48 50 Z" fill="#8b5cf6" opacity="0.4"/>
+          <path d="M100 30 L101 33 L104 34 L101 35 L100 38 L99 35 L96 34 L99 33 Z" fill="#a78bfa" opacity="0.5"/>
+          <!-- Arrow Pointer -->
+          <path d="M142 16 L148 22 L140 25 Z" fill="#8b5cf6"/>
+          <!-- Paper Plane -->
+          <g transform="translate(135, 0) scale(1.1)">
+            <path d="M10 50 L55 10 L35 60 L25 45 Z" fill="#6366f1"/>
+            <path d="M55 10 L35 60 L28 38 Z" fill="#8b5cf6"/>
+            <path d="M10 50 L28 38 L55 10 Z" fill="#a78bfa"/>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Remember Password Card -->
+      <div class="bottom-card">
+        <h2 class="card-title">Remember your password?</h2>
+        <p class="card-subtitle">Sign in to your account</p>
+        <a href="Sign.html" class="btn-signin">Sign In</a>
+      </div>
+    </div>
+
+    <!-- Security Indicator Footer -->
+    <div class="security-badge">
+      <i data-lucide="shield-check"></i>
+      <span>We never share your information with anyone.</span>
+    </div>
+
+  </div>
+
+  <script>
+    // Initialize Lucide Icons
+    lucide.createIcons();
+
+    // DOM Elements
+    const themeToggle = document.getElementById('themeToggle');
+    const sunIcon = document.getElementById('sunIcon');
+    const moonIcon = document.getElementById('moonIcon');
+    const resetForm = document.getElementById('resetForm');
+    const emailInput = document.getElementById('emailInput');
+    const emailError = document.getElementById('emailError');
+
+    // Theme Toggle Handler
+    themeToggle.addEventListener('click', () => {
+      document.body.classList.toggle('light-mode');
+      const isLight = document.body.classList.contains('light-mode');
+      sunIcon.classList.toggle('active', isLight);
+      moonIcon.classList.toggle('active', !isLight);
+    });
+
+    // Email Helper Validation
+    function validateEmail(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    }
+
+    // Reset error state on typing
+    emailInput.addEventListener('input', () => {
+      emailInput.classList.remove('error');
+      emailError.style.display = 'none';
+    });
+
+    // Form Submission
+    resetForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const emailValue = emailInput.value.trim();
+
+      if (!emailValue || !validateEmail(emailValue)) {
+        emailInput.classList.add('error');
+        emailError.style.display = 'block';
+      } else {
+        alert(`Reset link sent successfully to ${emailValue}! Check your inbox.`);
+        emailInput.value = '';
+      }
+    });
+  </script>
+</body>
+</html>

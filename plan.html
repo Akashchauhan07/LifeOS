@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Learning Dashboard</title>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --bg-color: #0b0f19;
+      --card-bg: #121827;
+      --card-border: #1f293d;
+      --text-main: #ffffff;
+      --text-muted: #8e9bae;
+      --accent-purple: linear-gradient(135deg, #6366f1, #8b5cf6);
+      --accent-purple-hover: linear-gradient(135deg, #4f46e5, #7c3aed);
+      --highlight-orange: #f97316;
+      --success-green: #22c55e;
+      --danger-red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .dashboard-container {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .header-title h1 {
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .header-title p {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    .header-link {
+      color: #6366f1;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 0.2s;
+      cursor: pointer;
+    }
+
+    .header-link:hover {
+      text-decoration: underline;
+      color: #818cf8;
+    }
+
+    /* Top Grid Layout */
+    .top-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .top-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-bottom: 20px;
+    }
+
+    /* Courses Progress List */
+    .course-list {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .course-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+    }
+
+    .course-name {
+      font-size: 14px;
+      color: #cbd5e1;
+      width: 150px;
+      flex-shrink: 0;
+    }
+
+    .progress-bar-container {
+      flex-grow: 1;
+      background-color: #1e293b;
+      height: 8px;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      border-radius: 10px;
+    }
+
+    .course-percentage {
+      font-size: 14px;
+      font-weight: 600;
+      width: 40px;
+      text-align: right;
+    }
+
+    /* Right Column Cards */
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Streak Card */
+    .streak-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .streak-info h2 {
+      font-size: 32px;
+      font-weight: 700;
+    }
+
+    .streak-info .sub-text {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 2px;
+    }
+
+    .streak-info .highlight-text {
+      color: var(--highlight-orange);
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 8px;
+    }
+
+    .streak-icon-box {
+      background: rgba(249, 115, 22, 0.1);
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .streak-icon-box svg {
+      width: 36px;
+      height: 36px;
+      color: var(--highlight-orange);
+      fill: var(--highlight-orange);
+    }
+
+    /* Quiz Card */
+    .quiz-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .quiz-info h3 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .quiz-info p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .btn {
+      display: inline-block;
+      width: 100%;
+      text-align: center;
+      background: var(--accent-purple);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+      transition: background 0.3s, transform 0.1s;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: var(--accent-purple-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    /* AI Suggestion Card */
+    .ai-card-content {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .ai-text-box {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .ai-icon {
+      background: rgba(99, 102, 241, 0.15);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      padding: 10px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #818cf8;
+      flex-shrink: 0;
+    }
+
+    .ai-text p {
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
+
+    .ai-card-content .btn {
+      width: auto;
+      padding: 10px 24px;
+      white-space: nowrap;
+    }
+
+    /* --- Modals --- */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 650px;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 24px;
+      position: relative;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 15px;
+      margin-bottom: 20px;
+      position: sticky;
+      top: -24px;
+      background: var(--card-bg);
+      z-index: 10;
+      padding-top: 10px;
+    }
+
+    .quiz-timer {
+      background: rgba(249, 115, 22, 0.15);
+      color: var(--highlight-orange);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .close-btn:hover {
+      color: #fff;
+    }
+
+    /* Quiz Questions & Options */
+    .question-block {
+      margin-bottom: 24px;
+      background: #182030;
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      transition: border-color 0.3s;
+    }
+
+    .question-block.correct-border {
+      border-color: var(--success-green);
+    }
+
+    .question-block.wrong-border {
+      border-color: var(--danger-red);
+    }
+
+    .question-block.unanswered-border {
+      border-color: var(--highlight-orange);
+    }
+
+    .question-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: #e2e8f0;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .option-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #121827;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      cursor: pointer;
+      font-size: 14px;
+      color: #cbd5e1;
+      transition: all 0.2s;
+    }
+
+    .option-label:hover {
+      background: #242f47;
+    }
+
+    .option-label input[type="radio"] {
+      accent-color: #6366f1;
+    }
+
+    .clear-btn {
+      margin-top: 10px;
+      background: transparent;
+      border: 1px solid #374151;
+      color: var(--text-muted);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .clear-btn:hover {
+      background: #374151;
+      color: #fff;
+    }
+
+    /* Results Dashboard */
+    .results-summary {
+      background: #182030;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .score-badge {
+      font-size: 36px;
+      font-weight: 800;
+      color: #818cf8;
+      margin-bottom: 15px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 15px;
+    }
+
+    @media (max-width: 500px) {
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .stat-card {
+      background: #121827;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+    }
+
+    .stat-number {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .correct-text { color: var(--success-green); }
+    .wrong-text { color: var(--danger-red); }
+    .unanswered-text { color: var(--highlight-orange); }
+  </style>
+</head>
+<body>
+
+  <div class="dashboard-container">
+    
+    <!-- Header -->
+    <div class="header">
+      <div class="header-title">
+        <h1>Learning</h1>
+        <p>Your AI study coach.</p>
+      </div>
+      <a class="header-link" onclick="openCoursesModal()">View All Courses</a>
+    </div>
+
+    <!-- Main Grid Content -->
+    <div class="top-grid">
+      
+      <!-- Left Card: Your Courses -->
+      <div class="card">
+        <div class="card-title">Your Courses</div>
+        <div class="course-list">
+          
+          <div class="course-item">
+            <span class="course-name">Machine Learning</span>
+            <div class="progress-bar-container">
+              <div class="progress-bar" style="width: 78%; background: linear-gradient(90deg, #818cf8, #a7f3d0);"></div>
+            </div>
+            <span class="course-percentage" style="color: #a7f3d0;">78%</span>
+          </div>
+
+          <div class="course-item">
+            <span class="course-name">Database Systems</span>
+            <div class="progress-bar-container">
+              <div class="progress-bar" style="width: 65%; background: #38bdf8;"></div>
+            </div>
+            <span class="course-percentage" style="color: #38bdf8;">65%</span>
+          </div>
+
+          <div class="course-item">
+            <span class="course-name">Data Structures</span>
+            <div class="progress-bar-container">
+              <div class="progress-bar" style="width: 51%; background: #4ade80;"></div>
+            </div>
+            <span class="course-percentage" style="color: #4ade80;">51%</span>
+          </div>
+
+          <div class="course-item">
+            <span class="course-name">Operating Systems</span>
+            <div class="progress-bar-container">
+              <div class="progress-bar" style="width: 80%; background: #fb923c;"></div>
+            </div>
+            <span class="course-percentage" style="color: #fb923c;">80%</span>
+          </div>
+
+          <div class="course-item">
+            <span class="course-name">Web Development</span>
+            <div class="progress-bar-container">
+              <div class="progress-bar" style="width: 36%; background: #facc15;"></div>
+            </div>
+            <span class="course-percentage" style="color: #facc15;">36%</span>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Right Column -->
+      <div class="right-column">
+        
+        <!-- Study Streak Card -->
+        <div class="card streak-card">
+          <div class="streak-info">
+            <div class="card-title" style="margin-bottom: 8px;">Study Streak</div>
+            <h2>12</h2>
+            <div class="sub-text">Days</div>
+            <div class="highlight-text">Keep it up! 🔥</div>
+          </div>
+          <div class="streak-icon-box">
+            <i data-lucide="flame"></i>
+          </div>
+        </div>
+
+        <!-- Next Quiz Card -->
+        <div class="card quiz-card">
+          <div class="card-title" style="margin-bottom: 12px;">Next Quiz</div>
+          <div class="quiz-info">
+            <h3>Machine Learning</h3>
+            <p>Starts in 10 minutes</p>
+          </div>
+          <button class="btn" onclick="startQuiz()">Start Quiz</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- AI Suggestion Card -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom: 12px;">AI Suggestion</div>
+      <div class="ai-card-content">
+        <div class="ai-text-box">
+          <div class="ai-icon">
+            <i data-lucide="sparkles"></i>
+          </div>
+          <div class="ai-text">
+            <p>Revise Trees in DSA. You usually lose marks there.<br>Take a quiz to test your understanding.</p>
+          </div>
+        </div>
+        <button class="btn" onclick="alert('Starting DSA Tree Revision session!')">Start Revision</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Quiz Modal Window -->
+  <div class="modal-overlay" id="quizModal">
+    <div class="modal-box" id="quizModalBox">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalTitle">Machine Learning Quiz</h2>
+          <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">12 Randomized Questions</p>
+        </div>
+        <div class="quiz-timer" id="timerContainer">
+          <i data-lucide="clock" style="width: 16px; height: 16px;"></i>
+          <span id="timer">10:00</span>
+        </div>
+        <button class="close-btn" onclick="closeQuizModal()">&times;</button>
+      </div>
+
+      <!-- Results Summary Section -->
+      <div id="resultsSummary" style="display: none;" class="results-summary">
+        <div class="stat-label">YOUR OVERALL SCORE</div>
+        <div class="score-badge" id="scorePercentage">0%</div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Total Questions</div>
+            <div class="stat-number" id="totalCount">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Correct</div>
+            <div class="stat-number correct-text" id="correctCount">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Incorrect</div>
+            <div class="stat-number wrong-text" id="wrongCount">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Not Answered</div>
+            <div class="stat-number unanswered-text" id="unansweredCount">0</div>
+          </div>
+        </div>
+      </div>
+
+      <form id="quizForm" onsubmit="submitQuiz(event)">
+        <div id="questionsContainer"></div>
+        <div id="actionButtons" style="margin-top: 15px;">
+          <button type="submit" class="btn" id="submitBtn">Submit Quiz</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- All Courses Modal Window -->
+  <div class="modal-overlay" id="coursesModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>All Active Courses</h2>
+        <button class="close-btn" onclick="closeCoursesModal()">&times;</button>
+      </div>
+      <div class="course-list">
+        
+        <div class="course-item">
+          <span class="course-name">Machine Learning</span>
+          <div class="progress-bar-container">
+            <div class="progress-bar" style="width: 78%; background: linear-gradient(90deg, #818cf8, #a7f3d0);"></div>
+          </div>
+          <span class="course-percentage" style="color: #a7f3d0;">78%</span>
+        </div>
+
+        <div class="course-item">
+          <span class="course-name">Database Systems</span>
+          <div class="progress-bar-container">
+            <div class="progress-bar" style="width: 65%; background: #38bdf8;"></div>
+          </div>
+          <span class="course-percentage" style="color: #38bdf8;">65%</span>
+        </div>
+
+        <div class="course-item">
+          <span class="course-name">Data Structures</span>
+          <div class="progress-bar-container">
+            <div class="progress-bar" style="width: 51%; background: #4ade80;"></div>
+          </div>
+          <span class="course-percentage" style="color: #4ade80;">51%</span>
+        </div>
+
+        <div class="course-item">
+          <span class="course-name">Operating Systems</span>
+          <div class="progress-bar-container">
+            <div class="progress-bar" style="width: 80%; background: #fb923c;"></div>
+          </div>
+          <span class="course-percentage" style="color: #fb923c;">80%</span>
+        </div>
+
+        <div class="course-item">
+          <span class="course-name">Web Development</span>
+          <div class="progress-bar-container">
+            <div class="progress-bar" style="width: 36%; background: #facc15;"></div>
+          </div>
+          <span class="course-percentage" style="color: #facc15;">36%</span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Script Logic -->
+  <script>
+    lucide.createIcons();
+
+    // Machine Learning Questions Dataset
+    const mlQuestions = [
+      { id: 1, q: "What is the primary objective of Supervised Learning?", options: ["To map input data to known target labels", "To discover unseen clusters in data", "To learn through continuous environment rewards"], answer: "To map input data to known target labels" },
+      { id: 2, q: "What happens during Overfitting?", options: ["Model generalizes exceptionally well to new data", "Model learns noise along with underlying pattern", "Model performs poorly on both training and test data"], answer: "Model learns noise along with underlying pattern" },
+      { id: 3, q: "Which algorithm is suitable for Binary Classification?", options: ["Linear Regression", "Logistic Regression", "K-Means Clustering"], answer: "Logistic Regression" },
+      { id: 4, q: "What is the role of Activation Functions in Neural Networks?", options: ["Introduce non-linearity into model decisions", "Reduce dimensions of input datasets", "Normalize numerical input features"], answer: "Introduce non-linearity into model decisions" },
+      { id: 5, q: "Which distance metric is most commonly used in KNN?", options: ["Manhattan Distance", "Euclidean Distance", "Cosine Similarity"], answer: "Euclidean Distance" },
+      { id: 6, q: "What does PCA (Principal Component Analysis) help achieve?", options: ["Feature selection using decision trees", "Dimensionality Reduction", "Handling missing numerical data"], answer: "Dimensionality Reduction" },
+      { id: 7, q: "What metric is best suited for Imbalanced Dataset classification?", options: ["Accuracy", "F1-Score", "Mean Squared Error"], answer: "F1-Score" },
+      { id: 8, q: "Gradient Descent is primarily used to achieve what?", options: ["Minimize the cost function", "Increase training execution speed", "Randomly sample dataset features"], answer: "Minimize the cost function" },
+      { id: 9, q: "Which technique helps prevent model overfitting?", options: ["Increasing network layer depth", "Regularization (L1 / L2)", "Increasing training epochs infinitely"], answer: "Regularization (L1 / L2)" },
+      { id: 10, q: "What type of learning problem is K-Means Clustering?", options: ["Unsupervised Learning", "Supervised Learning", "Reinforcement Learning"], answer: "Unsupervised Learning" },
+      { id: 11, q: "What handles trade-offs between bias and variance?", options: ["Bias-Variance Tradeoff", "Cross-Validation Optimization", "Hyperparameter Search Grid"], answer: "Bias-Variance Tradeoff" },
+      { id: 12, q: "Which evaluation metric measures average squared differences in Regression?", options: ["Mean Absolute Error (MAE)", "Mean Squared Error (MSE)", "Log-Loss Function"], answer: "Mean Squared Error (MSE)" }
+    ];
+
+    let timerInterval;
+    let currentShuffledQuestions = [];
+
+    // Shuffle Array Utility
+    function shuffle(array) {
+      return [...array].sort(() => Math.random() - 0.5);
+    }
+
+    // Render Questions Freshly
+    function renderQuestions() {
+      const container = document.getElementById("questionsContainer");
+      container.innerHTML = "";
+      
+      // Reset UI elements for a clean quiz session
+      document.getElementById("resultsSummary").style.display = "none";
+      document.getElementById("timerContainer").style.display = "flex";
+      document.getElementById("modalTitle").textContent = "Machine Learning Quiz";
+
+      // Restore Submit Button
+      document.getElementById("actionButtons").innerHTML = `
+        <button type="submit" class="btn" id="submitBtn">Submit Quiz</button>
+      `;
+
+      currentShuffledQuestions = shuffle(mlQuestions);
+
+      currentShuffledQuestions.forEach((qObj, index) => {
+        const shuffledOptions = shuffle(qObj.options);
+        
+        const qBlock = document.createElement("div");
+        qBlock.className = "question-block";
+        qBlock.id = `block_${qObj.id}`;
+        
+        let optionsHTML = shuffledOptions.map(opt => `
+          <label class="option-label">
+            <input type="radio" name="q_${qObj.id}" value="${opt}"> ${opt}
+          </label>
+        `).join("");
+
+        qBlock.innerHTML = `
+          <div class="question-title">${index + 1}. ${qObj.q}</div>
+          <div class="options-list">${optionsHTML}</div>
+          <button type="button" class="clear-btn" onclick="clearChoice('q_${qObj.id}')">Clear Selection</button>
+        `;
+
+        container.appendChild(qBlock);
+      });
+
+      // Scroll modal to top
+      document.getElementById('quizModalBox').scrollTop = 0;
+    }
+
+    function clearChoice(name) {
+      const radios = document.getElementsByName(name);
+      radios.forEach(radio => radio.checked = false);
+    }
+
+    // Start New Quiz Attempt
+    function startQuiz() {
+      renderQuestions();
+      document.getElementById('quizModal').classList.add('active');
+      startTimer(10 * 60); // Reset timer to 10 minutes
+    }
+
+    // Dedicated Retake Quiz Function
+    function retakeQuiz() {
+      startQuiz();
+    }
+
+    function closeQuizModal() {
+      document.getElementById('quizModal').classList.remove('active');
+      clearInterval(timerInterval);
+    }
+
+    // Timer Logic
+    function startTimer(duration) {
+      let timer = duration, minutes, seconds;
+      const display = document.getElementById('timer');
+      
+      clearInterval(timerInterval);
+      
+      timerInterval = setInterval(() => {
+        minutes = parseInt(timer / 60, 10);
+        seconds = parseInt(timer % 60, 10);
+
+        minutes = minutes < 10 ? "0" + minutes : minutes;
+        seconds = seconds < 10 ? "0" + seconds : seconds;
+
+        display.textContent = minutes + ":" + seconds;
+
+        if (--timer < 0) {
+          clearInterval(timerInterval);
+          alert("Time's up! Automatically submitting your answers.");
+          calculateAndShowResults();
+        }
+      }, 1000);
+    }
+
+    // Submit Quiz & Show Results Screen
+    function submitQuiz(event) {
+      if (event) event.preventDefault();
+      clearInterval(timerInterval);
+      calculateAndShowResults();
+    }
+
+    function calculateAndShowResults() {
+      let correct = 0;
+      let wrong = 0;
+      let unanswered = 0;
+      const total = currentShuffledQuestions.length;
+
+      currentShuffledQuestions.forEach(qObj => {
+        const radios = document.getElementsByName(`q_${qObj.id}`);
+        const block = document.getElementById(`block_${qObj.id}`);
+        let selectedValue = null;
+
+        radios.forEach(r => {
+          if (r.checked) selectedValue = r.value;
+          r.disabled = true; // Disable editing on submission
+        });
+
+        if (!selectedValue) {
+          unanswered++;
+          block.classList.add("unanswered-border");
+        } else if (selectedValue === qObj.answer) {
+          correct++;
+          block.classList.add("correct-border");
+        } else {
+          wrong++;
+          block.classList.add("wrong-border");
+        }
+      });
+
+      // Update Result Summary UI
+      const percentage = Math.round((correct / total) * 100);
+      document.getElementById("scorePercentage").textContent = `${percentage}%`;
+      document.getElementById("totalCount").textContent = total;
+      document.getElementById("correctCount").textContent = correct;
+      document.getElementById("wrongCount").textContent = wrong;
+      document.getElementById("unansweredCount").textContent = unanswered;
+
+      // Update UI Header & Summary Section
+      document.getElementById("modalTitle").textContent = "Quiz Results & Review";
+      document.getElementById("resultsSummary").style.display = "block";
+      document.getElementById("timerContainer").style.display = "none";
+      
+      // Update Action Button to Trigger "Retake Quiz"
+      const actionButtons = document.getElementById("actionButtons");
+      actionButtons.innerHTML = `
+        <button type="button" class="btn" onclick="retakeQuiz()">Retake Quiz</button>
+      `;
+
+      // Scroll modal back to top to show score summary
+      document.getElementById('quizModalBox').scrollTop = 0;
+    }
+
+    // Courses Modal Functions
+    function openCoursesModal() {
+      document.getElementById('coursesModal').classList.add('active');
+    }
+
+    function closeCoursesModal() {
+      document.getElementById('coursesModal').classList.remove('active');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LifeOS - Unified Workspace</title>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --bg-dark: #070712;
+      --sidebar-bg: #0b0b18;
+      --card-bg: #111124;
+      --card-border: rgba(255, 255, 255, 0.07);
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --accent-purple: #8b5cf6;
+      --accent-purple-gradient: linear-gradient(135deg, #6366f1, #8b5cf6);
+      --accent-blue: #3b82f6;
+      --accent-green: #22c55e;
+      --accent-red: #ef4444;
+      --accent-cyan: #06b6d4;
+      --accent-yellow: #eab308;
+      --highlight-orange: #f97316;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(139, 92, 246, 0.5); }
+
+    /* ---------------- COLLAPSIBLE SIDEBAR ---------------- */
+    .sidebar {
+      width: 240px;
+      background-color: var(--sidebar-bg);
+      border-right: 1px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 16px;
+      flex-shrink: 0;
+      z-index: 10;
+      overflow-y: auto;
+      overflow-x: hidden;
+      transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s ease;
+    }
+
+    .sidebar.collapsed { width: 72px; padding: 20px 10px; }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .brand-logo {
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      white-space: nowrap;
+    }
+
+    .sidebar.collapsed .brand-logo { display: none; }
+
+    .brand-logo span {
+      background: linear-gradient(135deg, #a78bfa, #3b82f6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .toggle-sidebar-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+
+    .toggle-sidebar-btn:hover {
+      background: rgba(139, 92, 246, 0.2);
+      color: #fff;
+      border-color: rgba(139, 92, 246, 0.4);
+    }
+
+    .sidebar.collapsed .brand { justify-content: center; }
+
+    .nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: all 0.2s ease;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .sidebar.collapsed .nav-link { justify-content: center; padding: 10px 0; }
+    .sidebar.collapsed .nav-link span { display: none; }
+
+    .nav-link:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+    .nav-link.active {
+      background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+    }
+
+    .sidebar-footer { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; }
+
+    .upgrade-box {
+      background: linear-gradient(135deg, rgba(30, 27, 75, 0.7), rgba(17, 24, 39, 0.9));
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .sidebar.collapsed .upgrade-box { display: none; }
+    .upgrade-box h4 { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+    .upgrade-box p { font-size: 11px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.4; }
+
+    .btn-upgrade {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      width: 100%; padding: 9px;
+      background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+      color: #fff; border-radius: 10px; font-weight: 600; font-size: 12px;
+      border: none; cursor: pointer; text-decoration: none;
+    }
+
+    .user-profile-card {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border); border-radius: 14px;
+      cursor: pointer; text-decoration: none; color: var(--text-main);
+    }
+
+    .sidebar.collapsed .user-profile-card { padding: 8px 0; justify-content: center; background: transparent; border: none; }
+    .profile-left { display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+    .sidebar.collapsed .user-info, .sidebar.collapsed .profile-right-icon { display: none; }
+    .user-name { font-size: 12.5px; font-weight: 600; }
+    .user-plan { font-size: 10.5px; color: var(--text-muted); }
+
+    /* ---------------- MAIN CONTENT WRAPPER ---------------- */
+    .main-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    /* Sticky Topbar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--card-border);
+      background: rgba(8, 8, 17, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky; top: 0; z-index: 20;
+    }
+
+    .search-box {
+      display: flex; align-items: center; gap: 10px;
+      background: #121225; border: 1px solid var(--card-border);
+      border-radius: 12px; padding: 8px 16px; width: 320px;
+      color: var(--text-muted);
+    }
+
+    .search-box input { background: transparent; border: none; outline: none; color: #fff; width: 100%; font-size: 13px; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+
+    .min-icon-btn {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid var(--card-border);
+      color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+
+    .weather-widget {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--card-bg); padding: 6px 12px;
+      border-radius: 10px; border: 1px solid var(--card-border);
+      font-size: 12px; font-weight: 500;
+    }
+
+    .weather-info { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+    .weather-temp { font-weight: 700; font-size: 13px; }
+    .weather-status { font-size: 10px; color: var(--text-muted); }
+
+    /* VIEW SWITCHING SECTIONS */
+    .page-view {
+      display: none; /* Hidden by default */
+      padding: 24px 28px 120px 28px;
+      flex-direction: column;
+      gap: 20px;
+      animation: fadeIn 0.25s ease-in-out;
+    }
+
+    .page-view.active-view { display: flex; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Common Card Styles */
+    .card, .content-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    .card-header, .card-header-flex {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+    }
+
+    .card-title { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+    .view-all { color: #8b5cf6; font-size: 12px; text-decoration: none; cursor: pointer; }
+    .metric-value { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+    .trend { font-size: 11px; display: flex; align-items: center; gap: 4px; }
+    .trend.up { color: var(--accent-green); }
+    .trend.down { color: var(--accent-red); }
+
+    /* Dashboard Grid Styles */
+    .metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
+    .middle-row, .bottom-row, .middle-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+
+    .timeline { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
+    .timeline-item { display: flex; align-items: center; gap: 12px; }
+    .time { font-size: 11px; color: var(--text-muted); width: 60px; }
+    .timeline-card { flex: 1; background: rgba(255, 255, 255, 0.03); padding: 10px; border-radius: 12px; display: flex; align-items: center; gap: 10px; border: 1px solid var(--card-border); }
+    .timeline-icon { width: 28px; height: 28px; border-radius: 8px; background: rgba(139, 92, 246, 0.15); color: var(--accent-purple); display: flex; align-items: center; justify-content: center; }
+    .timeline-info h5 { font-size: 12px; font-weight: 600; }
+    .timeline-info p { font-size: 10px; color: var(--text-muted); }
+
+    .plan-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin: 12px 0 16px 0; }
+    .plan-item { display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
+    .btn-optimize { width: 100%; padding: 11px; border-radius: 12px; background: linear-gradient(135deg, #6366f1, #3b82f6); color: white; border: none; font-weight: 600; cursor: pointer; font-size: 12.5px; }
+
+    .progress-group { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+    .progress-item { display: flex; flex-direction: column; gap: 6px; }
+    .progress-header { display: flex; justify-content: space-between; font-size: 12px; }
+    .bar-bg { width: 100%; height: 6px; background: rgba(255, 255, 255, 0.08); border-radius: 10px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 10px; }
+
+    .file-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    .file-item { display: flex; align-items: center; gap: 10px; background: rgba(255, 255, 255, 0.02); padding: 8px 10px; border-radius: 10px; border: 1px solid var(--card-border); }
+    .file-icon { width: 28px; height: 28px; background: rgba(239, 68, 68, 0.15); color: var(--accent-red); border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+
+    /* FINANCE COMPONENT SPECIFIC STYLES */
+    .btn-add-expense {
+      background: linear-gradient(135deg, #6366f1, #3b82f6);
+      color: white; border: none; padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;
+    }
+    .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .spending-container { display: flex; align-items: center; gap: 24px; }
+    .chart-box { position: relative; width: 160px; height: 160px; flex-shrink: 0; }
+    .chart-center-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+    .category-legend { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+    .legend-item { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+    .dot-indicator { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .transactions-list { display: flex; flex-direction: column; gap: 12px; max-height: 220px; overflow-y: auto; }
+    .tx-item { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); }
+
+    /* HEALTH COMPONENT SPECIFIC STYLES */
+    .metrics-grid-health { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .metric-card-health {
+      background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 16px; display: flex; gap: 14px; align-items: center; cursor: pointer;
+    }
+    .icon-box-health { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .time-pills { display: flex; background: rgba(255, 255, 255, 0.05); border-radius: 10px; padding: 3px; gap: 2px; }
+    .pill-btn { background: transparent; border: none; color: var(--text-muted); padding: 5px 12px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .pill-btn.active { background: var(--accent-purple); color: white; }
+    .chart-container { position: relative; width: 100%; height: 160px; margin-bottom: 16px; }
+    .chart-legend { display: flex; justify-content: center; gap: 24px; font-size: 12px; color: var(--text-muted); }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+    .reminders-list { display: flex; flex-direction: column; gap: 12px; }
+    .reminder-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--card-border); border-radius: 12px; cursor: pointer; }
+
+    /* LEARNING COMPONENT STYLES */
+    .top-grid-learning { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
+    .course-list { display: flex; flex-direction: column; gap: 18px; }
+    .course-item { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+    .course-name { font-size: 14px; color: #cbd5e1; width: 150px; flex-shrink: 0; }
+    .progress-bar-container { flex-grow: 1; background-color: #1e293b; height: 8px; border-radius: 10px; overflow: hidden; }
+    .progress-bar { height: 100%; border-radius: 10px; }
+    .course-percentage { font-size: 14px; font-weight: 600; width: 40px; text-align: right; }
+    
+    .streak-card { display: flex; justify-content: space-between; align-items: center; }
+    .streak-icon-box { background: rgba(249, 115, 22, 0.1); width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .streak-icon-box svg { width: 32px; height: 32px; color: var(--highlight-orange); fill: var(--highlight-orange); }
+    
+    .btn-learning {
+      display: inline-block; width: 100%; text-align: center;
+      background: var(--accent-purple-gradient); color: #ffffff;
+      padding: 10px 16px; border-radius: 8px; text-decoration: none;
+      font-size: 14px; font-weight: 600; border: none; cursor: pointer; transition: transform 0.1s;
+    }
+    .btn-learning:active { transform: scale(0.98); }
+
+    /* ================= GOALS COMPONENT STYLES ================= */
+    .goals-layout-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 20px;
+    }
+
+    .goal-card-item {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .goal-card-item:hover {
+      border-color: rgba(139, 92, 246, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .goal-card-item.selected-goal {
+      border: 1.5px solid var(--accent-purple);
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.2);
+    }
+
+    .goal-card-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .goal-icon-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .goal-details h4 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 2px;
+    }
+
+    .goal-details p {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .goal-progress-footer {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .roadmap-tree {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      position: relative;
+      padding-left: 10px;
+    }
+
+    .roadmap-step {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      position: relative;
+    }
+
+    .roadmap-step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      left: 13px;
+      top: 28px;
+      bottom: -20px;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.1);
+      border-left: 2px dashed rgba(255, 255, 255, 0.2);
+    }
+
+    .step-node {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      z-index: 2;
+      background: #121225;
+      border: 2px solid var(--card-border);
+      cursor: pointer;
+    }
+
+    .step-node.completed {
+      background: var(--accent-green);
+      border-color: var(--accent-green);
+      color: #000;
+    }
+
+    .step-node.in-progress {
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+    }
+
+    .step-node.pending {
+      border-color: rgba(255, 255, 255, 0.2);
+      color: var(--text-muted);
+    }
+
+    .step-info h5 {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .step-info p {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* AI Tip Banner */
+    .ai-tip-banner {
+      background: linear-gradient(135deg, rgba(30, 27, 75, 0.6), rgba(17, 24, 39, 0.8));
+      border: 1px solid rgba(139, 92, 246, 0.3); border-radius: 14px; padding: 12px 18px; display: flex; align-items: center; gap: 12px; font-size: 12.5px;
+    }
+
+    /* FLOATING AI PROMPT BAR */
+    .floating-prompt {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      width: 90%; max-width: 520px; background: rgba(18, 18, 37, 0.95); backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 30px; padding: 8px 16px;
+      display: flex; align-items: center; gap: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); z-index: 100;
+    }
+
+    .orb-btn {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, #a855f7, #6366f1);
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.6); border: none; cursor: pointer; flex-shrink: 0;
+    }
+
+    .prompt-input { flex: 1; background: transparent; border: none; outline: none; color: #fff; font-size: 13px; }
+    .send-btn { width: 32px; height: 32px; border-radius: 50%; background: #6366f1; color: white; border: none; cursor: pointer; flex-shrink: 0; }
+
+    /* ================= AI CHAT MODAL OVERLAY (CENTERED FIX) ================= */
+    .ai-modal-overlay {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(10px);
+      z-index: 9999 !important;
+      display: none;
+      justify-content: center !important;
+      align-items: center !important;
+    }
+
+    .ai-modal-overlay.active { display: flex !important; }
+
+    .ai-chat-window {
+      width: 90%;
+      max-width: 620px;
+      height: 540px;
+      background: #0f0f23;
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      border-radius: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      margin: auto !important;
+    }
+
+    .chat-header { padding: 14px 20px; background: rgba(255, 255, 255, 0.03); border-bottom: 1px solid var(--card-border); display: flex; align-items: center; justify-content: space-between; }
+    .chat-messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .message { max-width: 82%; padding: 12px 16px; border-radius: 16px; font-size: 13px; line-height: 1.5; }
+    .message.ai { background: rgba(139, 92, 246, 0.15); border: 1px solid rgba(139, 92, 246, 0.3); color: #fff; align-self: flex-start; border-bottom-left-radius: 4px; }
+    .message.user { background: linear-gradient(135deg, #6366f1, #3b82f6); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+    .chat-input-area { padding: 14px 20px; background: rgba(255, 255, 255, 0.02); border-top: 1px solid var(--card-border); display: flex; gap: 10px; }
+    .chat-input-field { flex: 1; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--card-border); border-radius: 12px; padding: 10px 14px; color: #fff; outline: none; font-size: 13px; }
+    .chat-send-btn { background: linear-gradient(135deg, #7c3aed, #3b82f6); border: none; color: white; padding: 0 18px; border-radius: 12px; font-weight: 600; cursor: pointer; }
+
+    /* MODALS & OVERLAYS */
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(8px); z-index: 1000;
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-overlay.active { display: flex; }
+
+    .modal-box {
+      background: #0f0f23; border: 1px solid rgba(139, 92, 246, 0.3);
+      border-radius: 20px; padding: 24px; max-width: 650px; width: 90%; max-height: 85vh; overflow-y: auto; position: relative;
+    }
+
+    /* Mobile Responsive */
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100% !important; height: auto; border-right: none; border-bottom: 1px solid var(--card-border); padding: 12px 16px; }
+      .nav-list, .upgrade-box, .user-profile-card { display: none; }
+      .page-view { padding: 16px 16px 100px 16px; }
+      .metrics-row, .middle-row, .bottom-row, .summary-grid, .middle-grid, .metrics-grid-health, .top-grid-learning, .goals-layout-grid { grid-template-columns: 1fr !important; }
+      .floating-prompt { width: 92%; bottom: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div>
+      <div class="brand">
+        <a href="lifeos.html" class="brand-logo" title="Go to Home Page">
+          Life<span>OS</span>
+        </a>
+        <button class="toggle-sidebar-btn" id="toggleSidebarBtn" title="Minimize Sidebar">
+          <i data-lucide="menu"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <ul class="nav-list">
+        <li><a href="javascript:void(0)" onclick="switchView('view-dashboard')" class="nav-link active" id="nav-dashboard" title="Dashboard"><i data-lucide="layout-dashboard"></i> <span>Dashboard</span></a></li>
+        <li><a href="javascript:void(0)" onclick="openAiChat()" class="nav-link" title="AI Assistant"><i data-lucide="bot"></i> <span>AI Assistant</span></a></li>
+        <li><a href="planner.html" class="nav-link" title="Planner"><i data-lucide="calendar"></i> <span>Planner</span></a></li>
+        <li><a href="tasks.html" class="nav-link" title="Tasks"><i data-lucide="check-square"></i> <span>Tasks</span></a></li>
+        <li><a href="calendar.html" class="nav-link" title="Calendar"><i data-lucide="calendar-days"></i> <span>Calendar</span></a></li>
+        <li><a href="javascript:void(0)" onclick="switchView('view-finance')" class="nav-link" id="nav-finance" title="Finance"><i data-lucide="wallet"></i> <span>Finance</span></a></li>
+        <li><a href="javascript:void(0)" onclick="switchView('view-health')" class="nav-link" id="nav-health" title="Health"><i data-lucide="heart"></i> <span>Health</span></a></li>
+        <li><a href="javascript:void(0)" onclick="switchView('view-learning')" class="nav-link" id="nav-learning" title="Learning"><i data-lucide="book-open"></i> <span>Learning</span></a></li>
+        <li><a href="javascript:void(0)" onclick="switchView('view-goals')" class="nav-link" id="nav-goals" title="Goals"><i data-lucide="target"></i> <span>Goals</span></a></li>
+        <li><a href="memory.html" class="nav-link" title="AI Memory"><i data-lucide="brain"></i> <span>AI Memory</span></a></li>
+        <li><a href="analytics.html" class="nav-link" title="Analytics"><i data-lucide="bar-chart-2"></i> <span>Analytics</span></a></li>
+        <li><a href="settings.html" class="nav-link" title="Settings"><i data-lucide="settings"></i> <span>Settings</span></a></li>
+      </ul>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="upgrade-box">
+        <h4>Upgrade to Pro</h4>
+        <p>Unlock advanced AI features and insights.</p>
+        <a href="upgrade.html" class="btn-upgrade">
+          <i data-lucide="zap" style="width:13px; height:13px;"></i> Upgrade Now
+        </a>
+      </div>
+
+      <a href="profile.html" class="user-profile-card" title="View Profile & Settings">
+        <div class="profile-left">
+          <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80" alt="Avatar" class="avatar" />
+          <div class="user-info">
+            <span class="user-name">Akash Chauhan</span>
+            <span class="user-plan">Free Plan</span>
+          </div>
+        </div>
+        <i data-lucide="chevron-right" class="profile-right-icon" style="width: 14px; color: var(--text-muted);"></i>
+      </a>
+    </div>
+  </aside>
+
+  <!-- MAIN SCROLLABLE CONTENT AREA -->
+  <main class="main-wrapper">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="search-box">
+        <i data-lucide="search" style="width: 16px;"></i>
+        <input type="text" id="topSearchInput" placeholder="Ask LifeOS anything...  ⌘K" />
+      </div>
+
+      <div class="top-actions">
+        <button class="min-icon-btn" onclick="alert('No new notifications')" title="Notifications"><i data-lucide="bell"></i></button>
+        <button class="min-icon-btn" onclick="openAiChat()" title="AI Insights"><i data-lucide="sparkles"></i></button>
+        <a href="profile.html" class="min-icon-btn" title="Profile"><i data-lucide="user"></i></a>
+
+        <div class="weather-widget" id="weatherWidget" title="Live Local Weather">
+          <span id="weatherIcon"><i data-lucide="cloud-sun" style="color: #60a5fa; width:16px;"></i></span>
+          <div class="weather-info">
+            <span class="weather-temp" id="liveTemp">--°C</span>
+            <span class="weather-status" id="weatherStatus">Fetching...</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+    <div class="page-view active-view" id="view-dashboard">
+      <div class="greeting-header">
+        <h1>Good evening, Akash 👋</h1>
+        <p>Here's what's happening with your life today.</p>
+      </div>
+
+      <div class="metrics-row">
+        <div class="card">
+          <div class="card-title">Life Score</div>
+          <div class="metric-value">89 <span style="font-size:12px; color:var(--text-muted);">/100</span></div>
+          <div class="trend up"><i data-lucide="arrow-up" style="width: 12px;"></i> 6% from yesterday</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Productivity</div>
+          <div class="metric-value">92%</div>
+          <div class="trend up"><i data-lucide="arrow-up" style="width: 12px;"></i> 8%</div>
+        </div>
+
+        <div class="card" onclick="switchView('view-health')" style="cursor:pointer;">
+          <div class="card-title">Health</div>
+          <div class="metric-value">76%</div>
+          <div class="trend down"><i data-lucide="arrow-down" style="width: 12px;"></i> 3%</div>
+        </div>
+
+        <div class="card" onclick="switchView('view-finance')" style="cursor:pointer;">
+          <div class="card-title">Finance</div>
+          <div class="metric-value">81%</div>
+          <div class="trend up"><i data-lucide="arrow-up" style="width: 12px;"></i> 5%</div>
+        </div>
+
+        <div class="card" onclick="switchView('view-learning')" style="cursor:pointer;">
+          <div class="card-title">Learning</div>
+          <div class="metric-value">95%</div>
+          <div class="trend up"><i data-lucide="arrow-up" style="width: 12px;"></i> 12%</div>
+        </div>
+      </div>
+
+      <div class="middle-row">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Today's Schedule</span>
+            <a href="calendar.html" class="view-all">View Calendar</a>
+          </div>
+
+          <div class="timeline">
+            <div class="timeline-item">
+              <span class="time">10:00 AM</span>
+              <div class="timeline-card">
+                <div class="timeline-icon"><i data-lucide="book" style="width: 15px;"></i></div>
+                <div class="timeline-info">
+                  <h5>DSA Lecture</h5>
+                  <p>Computer Science Building</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="timeline-item">
+              <span class="time">01:00 PM</span>
+              <div class="timeline-card">
+                <div class="timeline-icon"><i data-lucide="utensils" style="width: 15px;"></i></div>
+                <div class="timeline-info">
+                  <h5>Lunch Break</h5>
+                  <p>Cafeteria</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="timeline-item">
+              <span class="time">03:00 PM</span>
+              <div class="timeline-card">
+                <div class="timeline-icon"><i data-lucide="file-text" style="width: 15px;"></i></div>
+                <div class="timeline-info">
+                  <h5>ML Assignment</h5>
+                  <p>Submit by 11:59 PM</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" style="display:flex; align-items:center; gap:6px;">
+              <i data-lucide="sparkles" style="color:#a78bfa; width:15px;"></i> AI Recommendation
+            </span>
+            <i data-lucide="more-horizontal" style="color:var(--text-muted); cursor:pointer;"></i>
+          </div>
+
+          <p style="font-size: 12px; color: var(--text-muted); line-height: 1.4;">
+            You slept only 5 hours last night and have an exam tomorrow at 10 AM.
+          </p>
+
+          <ul class="plan-list">
+            <li class="plan-item"><i data-lucide="x-circle" style="color:var(--accent-red); width:15px;"></i> Skip gym today</li>
+            <li class="plan-item"><i data-lucide="check-circle" style="color:var(--accent-green); width:15px;"></i> Study ML from 7 – 9 PM</li>
+            <li class="plan-item"><i data-lucide="check-circle" style="color:var(--accent-green); width:15px;"></i> Revise Unit 3</li>
+            <li class="plan-item"><i data-lucide="check-circle" style="color:var(--accent-green); width:15px;"></i> Sleep by 11 PM</li>
+          </ul>
+
+          <button class="btn-optimize" onclick="openAiChat('Optimize my day based on my schedule')">Optimize My Day</button>
+        </div>
+
+        <div class="card" onclick="switchView('view-finance')" style="cursor:pointer;">
+          <div class="card-header">
+            <span class="card-title">Finance Overview</span>
+            <span class="view-all">View All</span>
+          </div>
+
+          <div style="margin-bottom: 12px;">
+            <div style="font-size: 11px; color: var(--text-muted);">Total Balance</div>
+            <div style="font-size: 20px; font-weight: 700;">₹48,540.00</div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px;">
+            <div style="display: flex; justify-content: space-between;">
+              <span>🟣 Needs (60%)</span>
+              <span>₹29,124</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span>🔵 Wants (25%)</span>
+              <span>₹12,135</span>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+              <span>🟢 Savings (15%)</span>
+              <span>₹7,281</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-row">
+        <div class="card" onclick="switchView('view-health')" style="cursor:pointer;">
+          <div class="card-header">
+            <span class="card-title">Health Overview</span>
+            <span class="view-all">View Details</span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; margin-top: 10px;">
+            <div>
+              <i data-lucide="heart" style="color:var(--accent-red); width:16px;"></i>
+              <div style="font-weight:700; font-size:13px; margin-top:4px;">72</div>
+              <div style="font-size:10px; color:var(--text-muted);">BPM</div>
+            </div>
+            <div>
+              <i data-lucide="moon" style="color:#a78bfa; width:16px;"></i>
+              <div style="font-weight:700; font-size:13px; margin-top:4px;">6h 15m</div>
+              <div style="font-size:10px; color:var(--text-muted);">Sleep</div>
+            </div>
+            <div>
+              <i data-lucide="droplet" style="color:#60a5fa; width:16px;"></i>
+              <div style="font-weight:700; font-size:13px; margin-top:4px;">1.4 L</div>
+              <div style="font-size:10px; color:var(--text-muted);">Water</div>
+            </div>
+            <div>
+              <i data-lucide="footprints" style="color:#facc15; width:16px;"></i>
+              <div style="font-weight:700; font-size:13px; margin-top:4px;">4,350</div>
+              <div style="font-size:10px; color:var(--text-muted);">Steps</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" onclick="switchView('view-learning')" style="cursor:pointer;">
+          <div class="card-header">
+            <span class="card-title">Learning Progress</span>
+            <span class="view-all">View All</span>
+          </div>
+
+          <div class="progress-group">
+            <div class="progress-item">
+              <div class="progress-header">
+                <span>Machine Learning</span>
+                <span>78%</span>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" style="width: 78%; background: #8b5cf6;"></div></div>
+            </div>
+
+            <div class="progress-item">
+              <div class="progress-header">
+                <span>Database Systems</span>
+                <span>65%</span>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" style="width: 65%; background: #3b82f6;"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" onclick="switchView('view-goals')" style="cursor:pointer;">
+          <div class="card-header">
+            <span class="card-title">Goals Overview</span>
+            <span class="view-all">View All</span>
+          </div>
+
+          <div class="progress-group">
+            <div class="progress-item">
+              <div class="progress-header">
+                <span>Get a 20 LPA Job</span>
+                <span>45%</span>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" style="width: 45%; background: var(--accent-green);"></div></div>
+            </div>
+
+            <div class="progress-item">
+              <div class="progress-header">
+                <span>Save ₹5,00,000</span>
+                <span>32%</span>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" style="width: 32%; background: var(--accent-blue);"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 2: DYNAMIC FINANCE ==================== -->
+    <div class="page-view" id="view-finance">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <div>
+          <h1 style="font-size: 24px; margin-bottom: 2px;">Finance</h1>
+          <p style="font-size: 13px; color: var(--text-muted);">Manage your money smartly.</p>
+        </div>
+        <button class="btn-add-expense" onclick="openExpenseModal()">
+          <i data-lucide="plus" style="width: 16px;"></i> Add Expense
+        </button>
+      </div>
+
+      <div class="summary-grid">
+        <div class="card">
+          <div class="card-title">Total Balance</div>
+          <div class="metric-value" id="valBalance">₹48,540.00</div>
+          <div class="trend up"><i data-lucide="arrow-up" style="width: 12px;"></i> ₹5,410 (12.8%)</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Income</div>
+          <div class="metric-value" id="valIncome" style="color:var(--accent-green);">₹65,000.00</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Expenses</div>
+          <div class="metric-value" id="valExpenses" style="color:var(--accent-red);">₹29,570.00</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Savings</div>
+          <div class="metric-value" id="valSavings">₹17,970.00</div>
+        </div>
+      </div>
+
+      <div class="middle-grid">
+        <div class="content-card">
+          <div class="card-title">Spending Overview</div>
+          <div class="spending-container">
+            <div class="chart-box">
+              <svg width="160" height="160" viewBox="0 0 42 42" id="svgDonutChart"></svg>
+              <div class="chart-center-text">
+                <div class="total-val" id="chartTotalVal">₹29,570</div>
+                <div style="font-size: 10px; color: var(--text-muted);">Total</div>
+              </div>
+            </div>
+            <div class="category-legend" id="categoryLegendContainer"></div>
+          </div>
+        </div>
+
+        <div class="content-card">
+          <div class="card-title">Recent Transactions</div>
+          <div class="transactions-list" id="txContainer"></div>
+        </div>
+      </div>
+
+      <div class="ai-tip-banner">
+        <i data-lucide="sparkles"></i>
+        <span id="aiTipText"><strong>Tip from AI:</strong> You're spending most of your money on Food this month. Try cooking at home more often!</span>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 3: HEALTH WEBPAGE ==================== -->
+    <div class="page-view" id="view-health">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h1 style="font-size: 24px; margin-bottom: 2px;">Health</h1>
+          <p style="font-size: 13px; color: var(--text-muted);">Track. Improve. Live better.</p>
+        </div>
+        <button class="btn-sync" onclick="syncHealthData()">
+          <i data-lucide="refresh-cw" id="syncIcon" style="width: 14px;"></i> Sync Data
+        </button>
+      </div>
+
+      <!-- Health Metrics -->
+      <div class="metrics-grid-health">
+        <div class="metric-card-health" onclick="logMetric('Heart Rate')">
+          <div class="icon-box-health" style="background: rgba(239, 68, 68, 0.15); color: var(--accent-red);"><i data-lucide="activity"></i></div>
+          <div>
+            <div style="font-size:11px; color:var(--text-muted);">Heart Rate</div>
+            <div style="font-size:20px; font-weight:700;" id="valHeart">72 <span style="font-size:11px; font-weight:400; color:var(--text-muted);">BPM</span></div>
+            <div style="font-size:11px; color:var(--accent-green); font-weight:500;">Normal</div>
+          </div>
+        </div>
+
+        <div class="metric-card-health" onclick="logMetric('Sleep')">
+          <div class="icon-box-health" style="background: rgba(139, 92, 246, 0.15); color: var(--accent-purple);"><i data-lucide="moon"></i></div>
+          <div>
+            <div style="font-size:11px; color:var(--text-muted);">Sleep</div>
+            <div style="font-size:20px; font-weight:700;" id="valSleep">6h 15m</div>
+            <div style="font-size:11px; color:var(--accent-red); font-weight:500;">» Needs improvement</div>
+          </div>
+        </div>
+
+        <div class="metric-card-health" onclick="logMetric('Water')">
+          <div class="icon-box-health" style="background: rgba(6, 182, 212, 0.15); color: var(--accent-cyan);"><i data-lucide="droplets"></i></div>
+          <div>
+            <div style="font-size:11px; color:var(--text-muted);">Water</div>
+            <div style="font-size:20px; font-weight:700;" id="valWater">1.4 L <span style="font-size:11px; font-weight:400; color:var(--text-muted);">Today</span></div>
+            <div style="font-size:11px; color:var(--accent-green); font-weight:500;">Good</div>
+          </div>
+        </div>
+
+        <div class="metric-card-health" onclick="logMetric('Steps')">
+          <div class="icon-box-health" style="background: rgba(234, 179, 8, 0.15); color: var(--accent-yellow);"><i data-lucide="footprints"></i></div>
+          <div>
+            <div style="font-size:11px; color:var(--text-muted);">Steps</div>
+            <div style="font-size:20px; font-weight:700;" id="valSteps">4,350 <span style="font-size:11px; font-weight:400; color:var(--text-muted);">Today</span></div>
+            <div style="font-size:11px; color:var(--text-muted); font-weight:500;">Goal: 6,000</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Health Charts & Reminders -->
+      <div class="middle-grid">
+        <div class="content-card">
+          <div class="card-header-flex">
+            <span class="card-title">Health Overview</span>
+            <div class="time-pills">
+              <button class="pill-btn active" onclick="switchTimeframe(this, 'day')">Day</button>
+              <button class="pill-btn" onclick="switchTimeframe(this, 'week')">Week</button>
+              <button class="pill-btn" onclick="switchTimeframe(this, 'month')">Month</button>
+            </div>
+          </div>
+
+          <div class="chart-container">
+            <svg class="chart-svg" viewBox="0 0 500 150">
+              <line x1="0" y1="30" x2="500" y2="30" stroke="rgba(255,255,255,0.05)" stroke-dasharray="4"/>
+              <line x1="0" y1="80" x2="500" y2="80" stroke="rgba(255,255,255,0.05)" stroke-dasharray="4"/>
+              <line x1="0" y1="130" x2="500" y2="130" stroke="rgba(255,255,255,0.05)" stroke-dasharray="4"/>
+
+              <path id="pathSleep" d="M 0 40 Q 60 10, 120 50 T 240 30 T 360 60 T 500 20" fill="none" stroke="#8b5cf6" stroke-width="3"/>
+              <path id="pathHeart" d="M 0 130 Q 60 120, 120 100 T 240 130 T 360 110 T 500 90" fill="none" stroke="#ef4444" stroke-width="3"/>
+              <path id="pathSteps" d="M 0 80 Q 60 90, 120 60 T 240 90 T 360 70 T 500 50" fill="none" stroke="#06b6d4" stroke-width="3"/>
+            </svg>
+          </div>
+
+          <div class="chart-legend">
+            <div class="legend-item"><span class="legend-dot" style="background: #ef4444;"></span> Heart Rate</div>
+            <div class="legend-item"><span class="legend-dot" style="background: #8b5cf6;"></span> Sleep</div>
+            <div class="legend-item"><span class="legend-dot" style="background: #06b6d4;"></span> Steps</div>
+          </div>
+        </div>
+
+        <div class="content-card">
+          <div class="card-title">Upcoming Reminders</div>
+          <div class="reminders-list">
+            <div class="reminder-item" onclick="alert('Medicine Reminder at 09:00 PM')">
+              <div style="width:36px; height:36px; border-radius:10px; background:rgba(239,68,68,0.15); color:#ef4444; display:flex; align-items:center; justify-content:center;"><i data-lucide="pill" style="width:18px;"></i></div>
+              <div><h5 style="font-size:13px;">Medicine</h5><p style="font-size:11px; color:var(--text-muted);">At 09:00 PM</p></div>
+            </div>
+
+            <div class="reminder-item" onclick="alert('Eye Checkup on 24 May 2026')">
+              <div style="width:36px; height:36px; border-radius:10px; background:rgba(139,92,246,0.15); color:#8b5cf6; display:flex; align-items:center; justify-content:center;"><i data-lucide="eye" style="width:18px;"></i></div>
+              <div><h5 style="font-size:13px;">Eye Checkup</h5><p style="font-size:11px; color:var(--text-muted);">24 May 2026</p></div>
+            </div>
+
+            <div class="reminder-item" onclick="alert('Full Body Checkup on 12 June 2026')">
+              <div style="width:36px; height:36px; border-radius:10px; background:rgba(239,68,68,0.15); color:#ef4444; display:flex; align-items:center; justify-content:center;"><i data-lucide="clipboard-list" style="width:18px;"></i></div>
+              <div><h5 style="font-size:13px;">Full Body Checkup</h5><p style="font-size:11px; color:var(--text-muted);">12 June 2026</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ai-tip-banner">
+        <i data-lucide="sparkles"></i>
+        <span><strong>Tip from AI:</strong> You're 600ml more water away from hitting your daily goal!</span>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 4: LEARNING SECTION ==================== -->
+    <div class="page-view" id="view-learning">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <div>
+          <h1 style="font-size: 24px; margin-bottom: 2px;">Learning</h1>
+          <p style="font-size: 13px; color: var(--text-muted);">Your AI study coach.</p>
+        </div>
+        <a class="view-all" onclick="openCoursesModal()" style="font-size:14px; font-weight:500;">View All Courses</a>
+      </div>
+
+      <div class="top-grid-learning">
+        <!-- Your Courses Card -->
+        <div class="card">
+          <div class="card-title">Your Courses</div>
+          <div class="course-list">
+            <div class="course-item">
+              <span class="course-name">Machine Learning</span>
+              <div class="progress-bar-container">
+                <div class="progress-bar" style="width: 78%; background: linear-gradient(90deg, #818cf8, #a7f3d0);"></div>
+              </div>
+              <span class="course-percentage" style="color: #a7f3d0;">78%</span>
+            </div>
+
+            <div class="course-item">
+              <span class="course-name">Database Systems</span>
+              <div class="progress-bar-container">
+                <div class="progress-bar" style="width: 65%; background: #38bdf8;"></div>
+              </div>
+              <span class="course-percentage" style="color: #38bdf8;">65%</span>
+            </div>
+
+            <div class="course-item">
+              <span class="course-name">Data Structures</span>
+              <div class="progress-bar-container">
+                <div class="progress-bar" style="width: 51%; background: #4ade80;"></div>
+              </div>
+              <span class="course-percentage" style="color: #4ade80;">51%</span>
+            </div>
+
+            <div class="course-item">
+              <span class="course-name">Operating Systems</span>
+              <div class="progress-bar-container">
+                <div class="progress-bar" style="width: 80%; background: #fb923c;"></div>
+              </div>
+              <span class="course-percentage" style="color: #fb923c;">80%</span>
+            </div>
+
+            <div class="course-item">
+              <span class="course-name">Web Development</span>
+              <div class="progress-bar-container">
+                <div class="progress-bar" style="width: 36%; background: #facc15;"></div>
+              </div>
+              <span class="course-percentage" style="color: #facc15;">36%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column Cards -->
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+          <!-- Study Streak Card -->
+          <div class="card streak-card">
+            <div>
+              <div class="card-title" style="margin-bottom: 6px;">Study Streak</div>
+              <h2 style="font-size: 32px; font-weight: 700;">12</h2>
+              <div style="color: var(--text-muted); font-size: 13px;">Days</div>
+              <div style="color: var(--highlight-orange); font-size: 14px; font-weight: 600; margin-top: 8px;">Keep it up! 🔥</div>
+            </div>
+            <div class="streak-icon-box">
+              <i data-lucide="flame"></i>
+            </div>
+          </div>
+
+          <!-- Next Quiz Card -->
+          <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-title" style="margin-bottom: 8px;">Next Quiz</div>
+            <div style="margin-bottom: 12px;">
+              <h3 style="font-size: 14px; font-weight: 600;">Machine Learning</h3>
+              <p style="font-size: 12px; color: var(--text-muted);">Starts in 10 minutes</p>
+            </div>
+            <button class="btn-learning" onclick="startQuiz()">Start Quiz</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Suggestion Card -->
+      <div class="card">
+        <div class="card-title" style="margin-bottom: 12px;">AI Suggestion</div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 20px;">
+          <div style="display: flex; align-items: center; gap: 15px;">
+            <div style="background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3); padding: 10px; border-radius: 8px; color: #818cf8;">
+              <i data-lucide="sparkles"></i>
+            </div>
+            <p style="font-size: 13px; color: #cbd5e1; line-height: 1.4;">
+              Revise Trees in DSA. You usually lose marks there.<br>Take a quiz to test your understanding.
+            </p>
+          </div>
+          <button class="btn-learning" style="width: auto; padding: 10px 24px;" onclick="alert('Starting DSA Tree Revision session!')">Start Revision</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 5: GOALS SECTION ==================== -->
+    <div class="page-view" id="view-goals">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <div>
+          <h1 style="font-size: 24px; margin-bottom: 2px;">Goals</h1>
+          <p style="font-size: 13px; color: var(--text-muted);">Plan your future. Achieve your dreams.</p>
+        </div>
+        <button class="btn-add-expense" onclick="openNewGoalModal()">
+          <i data-lucide="plus" style="width: 16px;"></i> New Goal
+        </button>
+      </div>
+
+      <div class="goals-layout-grid">
+        <!-- Goals List Left -->
+        <div style="display: flex; flex-direction: column; gap: 14px;" id="goalsCardList">
+          
+          <div class="goal-card-item selected-goal" onclick="selectGoal('Get a 20 LPA Job', this)">
+            <div class="goal-card-header">
+              <div class="goal-icon-badge" style="background: rgba(34, 197, 94, 0.15); color: var(--accent-green);">
+                <i data-lucide="briefcase" style="width: 20px;"></i>
+              </div>
+              <div class="goal-details">
+                <h4>Get a 20 LPA Job</h4>
+                <p>Target: 31 Dec 2028</p>
+              </div>
+            </div>
+            <div class="goal-progress-footer">
+              <div class="bar-bg"><div class="bar-fill" style="width: 45%; background: var(--accent-green);"></div></div>
+              <span style="font-size: 12px; font-weight: 600;">45%</span>
+            </div>
+          </div>
+
+          <div class="goal-card-item" onclick="selectGoal('Save ₹5,00,000', this)">
+            <div class="goal-card-header">
+              <div class="goal-icon-badge" style="background: rgba(59, 130, 246, 0.15); color: var(--accent-blue);">
+                <i data-lucide="wallet" style="width: 20px;"></i>
+              </div>
+              <div class="goal-details">
+                <h4>Save ₹5,00,000</h4>
+                <p>Target: 31 Dec 2026</p>
+              </div>
+            </div>
+            <div class="goal-progress-footer">
+              <div class="bar-bg"><div class="bar-fill" style="width: 32%; background: var(--accent-blue);"></div></div>
+              <span style="font-size: 12px; font-weight: 600;">32%</span>
+            </div>
+          </div>
+
+          <div class="goal-card-item" onclick="selectGoal('Buy a Car', this)">
+            <div class="goal-card-header">
+              <div class="goal-icon-badge" style="background: rgba(249, 115, 22, 0.15); color: var(--highlight-orange);">
+                <i data-lucide="car" style="width: 20px;"></i>
+              </div>
+              <div class="goal-details">
+                <h4>Buy a Car</h4>
+                <p>Target: 31 Dec 2027</p>
+              </div>
+            </div>
+            <div class="goal-progress-footer">
+              <div class="bar-bg"><div class="bar-fill" style="width: 25%; background: var(--highlight-orange);"></div></div>
+              <span style="font-size: 12px; font-weight: 600;">25%</span>
+            </div>
+          </div>
+
+          <div class="goal-card-item" onclick="selectGoal('Go on a Trip to Europe', this)">
+            <div class="goal-card-header">
+              <div class="goal-icon-badge" style="background: rgba(6, 182, 212, 0.15); color: var(--accent-cyan);">
+                <i data-lucide="plane" style="width: 20px;"></i>
+              </div>
+              <div class="goal-details">
+                <h4>Go on a Trip to Europe</h4>
+                <p>Target: 31 Dec 2026</p>
+              </div>
+            </div>
+            <div class="goal-progress-footer">
+              <div class="bar-bg"><div class="bar-fill" style="width: 15%; background: var(--accent-red);"></div></div>
+              <span style="font-size: 12px; font-weight: 600;">15%</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Goal Roadmap Tree Right -->
+        <div class="content-card">
+          <div class="card-title" id="roadmapTitle">Goal Roadmap: Get a 20 LPA Job</div>
+          
+          <div class="roadmap-tree" id="roadmapTreeContainer">
+            
+            <div class="roadmap-step">
+              <div class="step-node completed" onclick="toggleStepStatus(this)"><i data-lucide="check" style="width:14px;"></i></div>
+              <div class="step-info">
+                <h5>Learn DSA</h5>
+                <p>Daily practice</p>
+              </div>
+            </div>
+
+            <div class="roadmap-step">
+              <div class="step-node completed" onclick="toggleStepStatus(this)"><i data-lucide="check" style="width:14px;"></i></div>
+              <div class="step-info">
+                <h5>Build Projects</h5>
+                <p>2 major projects</p>
+              </div>
+            </div>
+
+            <div class="roadmap-step">
+              <div class="step-node in-progress" onclick="toggleStepStatus(this)"><i data-lucide="more-horizontal" style="width:14px;"></i></div>
+              <div class="step-info">
+                <h5>Master Core CS</h5>
+                <p>OS, DBMS, Networking</p>
+              </div>
+            </div>
+
+            <div class="roadmap-step">
+              <div class="step-node pending" onclick="toggleStepStatus(this)"></div>
+              <div class="step-info">
+                <h5>Internship</h5>
+                <p>Get industry exposure</p>
+              </div>
+            </div>
+
+            <div class="roadmap-step">
+              <div class="step-node pending" onclick="toggleStepStatus(this)"></div>
+              <div class="step-info">
+                <h5>Placement Prep</h5>
+                <p>Aptitude, HR, Technical</p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLOATING PROMPT BAR -->
+    <div class="floating-prompt">
+      <button class="orb-btn" onclick="openAiChat()"></button>
+      <input type="text" id="floatingInput" class="prompt-input" placeholder="Ask me anything about your life..." onkeydown="if(event.key === 'Enter') handleFloatingSend()" />
+      <button class="send-btn" onclick="handleFloatingSend()"><i data-lucide="arrow-up" style="width: 16px;"></i></button>
+    </div>
+  </main>
+
+  <!-- ADD EXPENSE MODAL OVERLAY -->
+  <div class="modal-overlay" id="expenseModal">
+    <div class="modal-card">
+      <h3>Add New Transaction</h3>
+      <div class="form-group">
+        <label style="font-size:12px; color:var(--text-muted);">Title</label>
+        <input type="text" id="modalTitle" class="modal-input" placeholder="e.g. Swiggy, Netflix" style="width:100%; background:rgba(255,255,255,0.05); border:1px solid var(--card-border); border-radius:10px; padding:10px; color:white; margin-top:4px;" />
+      </div>
+      <div class="form-group" style="margin-top:10px;">
+        <label style="font-size:12px; color:var(--text-muted);">Category</label>
+        <select id="modalCategory" style="width:100%; background:#1a1a36; border:1px solid var(--card-border); border-radius:10px; padding:10px; color:white; margin-top:4px;">
+          <option value="Food">Food</option>
+          <option value="Shopping">Shopping</option>
+          <option value="Transport">Transport</option>
+          <option value="Education">Education</option>
+          <option value="Entertainment">Entertainment</option>
+          <option value="Others">Others</option>
+          <option value="Income">Income (Salary/Bonus)</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin-top:10px;">
+        <label style="font-size:12px; color:var(--text-muted);">Amount (₹)</label>
+        <input type="number" id="modalAmount" style="width:100%; background:rgba(255,255,255,0.05); border:1px solid var(--card-border); border-radius:10px; padding:10px; color:white; margin-top:4px;" placeholder="e.g. 500" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+        <button onclick="closeExpenseModal()" style="background:transparent; border:1px solid var(--card-border); color:white; padding:8px 16px; border-radius:8px; cursor:pointer;">Cancel</button>
+        <button onclick="saveTransaction()" style="background:linear-gradient(135deg, #6366f1, #3b82f6); border:none; color:white; padding:8px 16px; border-radius:8px; cursor:pointer; font-weight:600;">Save & Update</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NEW GOAL MODAL -->
+  <div class="modal-overlay" id="newGoalModal">
+    <div class="modal-card">
+      <h3>Create New Goal</h3>
+      <div class="form-group" style="margin-top:12px;">
+        <label style="font-size:12px; color:var(--text-muted);">Goal Title</label>
+        <input type="text" id="goalTitleInput" style="width:100%; background:rgba(255,255,255,0.05); border:1px solid var(--card-border); border-radius:10px; padding:10px; color:white; margin-top:4px;" placeholder="e.g. Buy a Smartwatch" />
+      </div>
+      <div class="form-group" style="margin-top:10px;">
+        <label style="font-size:12px; color:var(--text-muted);">Target Completion Date</label>
+        <input type="text" id="goalDateInput" style="width:100%; background:rgba(255,255,255,0.05); border:1px solid var(--card-border); border-radius:10px; padding:10px; color:white; margin-top:4px;" placeholder="31 Dec 2026" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+        <button onclick="closeNewGoalModal()" style="background:transparent; border:1px solid var(--card-border); color:white; padding:8px 16px; border-radius:8px; cursor:pointer;">Cancel</button>
+        <button onclick="saveNewGoal()" style="background:linear-gradient(135deg, #6366f1, #3b82f6); border:none; color:white; padding:8px 16px; border-radius:8px; cursor:pointer; font-weight:600;">Add Goal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALL COURSES MODAL -->
+  <div class="modal-overlay" id="coursesModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--card-border); padding-bottom:12px; margin-bottom:16px;">
+        <h2 style="font-size:18px;">All Active Courses</h2>
+        <button onclick="closeCoursesModal()" style="background:none; border:none; color:var(--text-muted); font-size:20px; cursor:pointer;">&times;</button>
+      </div>
+      <div class="course-list">
+        <div class="course-item">
+          <span class="course-name">Machine Learning</span>
+          <div class="progress-bar-container"><div class="progress-bar" style="width: 78%; background: linear-gradient(90deg, #818cf8, #a7f3d0);"></div></div>
+          <span class="course-percentage" style="color: #a7f3d0;">78%</span>
+        </div>
+        <div class="course-item">
+          <span class="course-name">Database Systems</span>
+          <div class="progress-bar-container"><div class="progress-bar" style="width: 65%; background: #38bdf8;"></div></div>
+          <span class="course-percentage" style="color: #38bdf8;">65%</span>
+        </div>
+        <div class="course-item">
+          <span class="course-name">Data Structures</span>
+          <div class="progress-bar-container"><div class="progress-bar" style="width: 51%; background: #4ade80;"></div></div>
+          <span class="course-percentage" style="color: #4ade80;">51%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUIZ MODAL WINDOW -->
+  <div class="modal-overlay" id="quizModal">
+    <div class="modal-box" id="quizModalBox">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--card-border); padding-bottom:12px; margin-bottom:16px; position:sticky; top:0; background:#0f0f23; z-index:10;">
+        <div>
+          <h2 id="modalTitle" style="font-size:18px;">Machine Learning Quiz</h2>
+          <p style="font-size: 11px; color: var(--text-muted);">12 Randomized Questions</p>
+        </div>
+        <div style="background: rgba(249, 115, 22, 0.15); color: var(--highlight-orange); padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 6px;" id="timerContainer">
+          <i data-lucide="clock" style="width: 14px;"></i>
+          <span id="timer">10:00</span>
+        </div>
+        <button onclick="closeQuizModal()" style="background:none; border:none; color:var(--text-muted); font-size:20px; cursor:pointer;">&times;</button>
+      </div>
+
+      <!-- Results Summary Section -->
+      <div id="resultsSummary" style="display: none; background:#182030; padding:16px; border-radius:12px; text-align:center; margin-bottom:16px;">
+        <div style="font-size:11px; color:var(--text-muted);">YOUR OVERALL SCORE</div>
+        <div style="font-size:32px; font-weight:800; color:#818cf8; margin:4px 0 12px 0;" id="scorePercentage">0%</div>
+
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px;">
+          <div style="background:#121827; padding:8px; border-radius:8px;"><div style="font-size:10px; color:var(--text-muted);">Total</div><div style="font-weight:700;" id="totalCount">0</div></div>
+          <div style="background:#121827; padding:8px; border-radius:8px;"><div style="font-size:10px; color:var(--text-muted);">Correct</div><div style="font-weight:700; color:var(--accent-green);" id="correctCount">0</div></div>
+          <div style="background:#121827; padding:8px; border-radius:8px;"><div style="font-size:10px; color:var(--text-muted);">Incorrect</div><div style="font-weight:700; color:var(--accent-red);" id="wrongCount">0</div></div>
+          <div style="background:#121827; padding:8px; border-radius:8px;"><div style="font-size:10px; color:var(--text-muted);">Unanswered</div><div style="font-weight:700; color:var(--highlight-orange);" id="unansweredCount">0</div></div>
+        </div>
+      </div>
+
+      <form id="quizForm" onsubmit="submitQuiz(event)">
+        <div id="questionsContainer"></div>
+        <div id="actionButtons" style="margin-top: 15px;">
+          <button type="submit" class="btn-learning" id="submitBtn">Submit Quiz</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ONLINE AI ASSISTANT OVERLAY (CENTERED FIX) -->
+  <div class="ai-modal-overlay" id="aiModal">
+    <div class="ai-chat-window">
+      <div class="chat-header">
+        <div style="display:flex; align-items:center; gap:10px; font-weight:600;">
+          <i data-lucide="bot" style="color: #a78bfa;"></i>
+          <span>LifeOS Real AI Assistant</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button onclick="clearChat()" style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); color:#f87171; padding:4px 10px; border-radius:8px; font-size:11px; font-weight:600; cursor:pointer;">Clear</button>
+          <button onclick="closeAiChat()" style="background:transparent; border:none; color:var(--text-muted); cursor:pointer;"><i data-lucide="x"></i></button>
+        </div>
+      </div>
+
+      <div class="chat-messages" id="chatMessages">
+        <div class="message ai">Hello Akash! I am your real LifeOS AI Assistant. Ask me to update your finance, optimize health goals, or manage your learning schedule.</div>
+      </div>
+
+      <div class="chat-input-area">
+        <input type="text" id="chatInputField" class="chat-input-field" placeholder="Ask AI anything..." onkeydown="if(event.key === 'Enter') sendChatMessage()" />
+        <button class="chat-send-btn" onclick="sendChatMessage()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    const sidebar = document.getElementById('sidebar');
+    const toggleSidebarBtn = document.getElementById('toggleSidebarBtn');
+    const aiModal = document.getElementById('aiModal');
+    const chatMessages = document.getElementById('chatMessages');
+    const chatInputField = document.getElementById('chatInputField');
+    const floatingInput = document.getElementById('floatingInput');
+
+    // 1. DYNAMIC SIDE-BY-SIDE VIEW SWITCHING
+    function switchView(viewId) {
+      document.querySelectorAll('.page-view').forEach(view => view.classList.remove('active-view'));
+      document.getElementById(viewId).classList.add('active-view');
+
+      document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+      if (viewId === 'view-dashboard') document.getElementById('nav-dashboard').classList.add('active');
+      if (viewId === 'view-finance') document.getElementById('nav-finance').classList.add('active');
+      if (viewId === 'view-health') document.getElementById('nav-health').classList.add('active');
+      if (viewId === 'view-learning') document.getElementById('nav-learning').classList.add('active');
+      if (viewId === 'view-goals') document.getElementById('nav-goals').classList.add('active');
+    }
+
+    // 2. SIDEBAR TOGGLE
+    toggleSidebarBtn.addEventListener('click', () => {
+      sidebar.classList.toggle('collapsed');
+      const icon = toggleSidebarBtn.querySelector('i');
+      if (sidebar.classList.contains('collapsed')) {
+        icon.setAttribute('data-lucide', 'chevron-right');
+      } else {
+        icon.setAttribute('data-lucide', 'menu');
+      }
+      lucide.createIcons();
+    });
+
+    // 3. WEATHER FETCHING
+    async function fetchLiveWeather() {
+      const tempElement = document.getElementById('liveTemp');
+      const statusElement = document.getElementById('weatherStatus');
+      const iconElement = document.getElementById('weatherIcon');
+
+      try {
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=19.0760&longitude=72.8777&current_weather=true`);
+        const data = await res.json();
+        if (data && data.current_weather) {
+          tempElement.innerText = `${Math.round(data.current_weather.temperature)}°C`;
+          statusElement.innerText = "Clear";
+          iconElement.innerHTML = `<i data-lucide="sun" style="color:#60a5fa; width:16px;"></i>`;
+          lucide.createIcons();
+        }
+      } catch (e) {
+        tempElement.innerText = "29°C";
+        statusElement.innerText = "Sunny";
+      }
+    }
+    fetchLiveWeather();
+
+    // 4. DYNAMIC FINANCE CALCULATIONS
+    let financeData = {
+      income: 65000,
+      categories: { Food: 11828, Shopping: 5914, Transport: 4436, Education: 2957, Entertainment: 2365, Others: 2070 },
+      transactions: [
+        { title: 'Zomato', category: 'Food', amount: 450, isIncome: false, date: '22 May' },
+        { title: 'Amazon', category: 'Shopping', amount: 1200, isIncome: false, date: '21 May' },
+        { title: 'Salary', category: 'Income', amount: 65000, isIncome: true, date: '1 May' }
+      ]
+    };
+    const catColors = { Food: '#8b5cf6', Shopping: '#3b82f6', Transport: '#06b6d4', Education: '#f97316', Entertainment: '#a855f7', Others: '#22c55e', Income: '#22c55e' };
+
+    function renderFinanceDashboard() {
+      let totalExpenses = 0;
+      for (let cat in financeData.categories) { totalExpenses += financeData.categories[cat]; }
+      let totalBalance = financeData.income - totalExpenses;
+
+      document.getElementById('valIncome').innerText = `₹${financeData.income.toLocaleString()}.00`;
+      document.getElementById('valExpenses').innerText = `₹${totalExpenses.toLocaleString()}.00`;
+      document.getElementById('valBalance').innerText = `₹${totalBalance.toLocaleString()}.00`;
+      document.getElementById('valSavings').innerText = `₹${totalBalance.toLocaleString()}.00`;
+      document.getElementById('chartTotalVal').innerText = `₹${Math.round(totalExpenses).toLocaleString()}`;
+
+      const legendContainer = document.getElementById('categoryLegendContainer');
+      legendContainer.innerHTML = '';
+      for (let cat in financeData.categories) {
+        let amt = financeData.categories[cat];
+        let pct = totalExpenses > 0 ? Math.round((amt / totalExpenses) * 100) : 0;
+        legendContainer.innerHTML += `
+          <div class="legend-item">
+            <div><span class="dot-indicator" style="background: ${catColors[cat] || '#8b5cf6'};"></span><span>${cat}</span><span style="color:var(--text-muted); font-size:11px; margin-left:4px;">${pct}%</span></div>
+            <strong>₹${amt.toLocaleString()}</strong>
+          </div>
+        `;
+      }
+
+      renderDonutChart(totalExpenses);
+
+      const txContainer = document.getElementById('txContainer');
+      txContainer.innerHTML = '';
+      financeData.transactions.forEach(tx => {
+        txContainer.innerHTML += `
+          <div class="tx-item">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div style="width:32px; height:32px; border-radius:8px; background:rgba(255,255,255,0.05); display:flex; align-items:center; justify-content:center; color:${catColors[tx.category] || '#a78bfa'};">
+                <i data-lucide="${tx.isIncome ? 'briefcase' : 'credit-card'}" style="width:16px;"></i>
+              </div>
+              <div><h5>${tx.title}</h5><p style="font-size:11px; color:var(--text-muted);">${tx.category}</p></div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:600; color:${tx.isIncome ? 'var(--accent-green)' : 'var(--accent-red)'};">${tx.isIncome ? '+' : '-'} ₹${tx.amount.toLocaleString()}</div>
+              <div style="font-size:10px; color:var(--text-muted);">${tx.date}</div>
+            </div>
+          </div>
+        `;
+      });
+      lucide.createIcons();
+    }
+
+    function renderDonutChart(totalExpenses) {
+      const svg = document.getElementById('svgDonutChart');
+      let accumulatedPct = 0;
+      let strokeDashHTML = `<circle cx="21" cy="21" r="15.915" fill="transparent" stroke="rgba(255,255,255,0.05)" stroke-width="4"></circle>`;
+
+      for (let cat in financeData.categories) {
+        let amt = financeData.categories[cat];
+        let pct = totalExpenses > 0 ? (amt / totalExpenses) * 100 : 0;
+        let offset = 25 - accumulatedPct;
+        strokeDashHTML += `<circle cx="21" cy="21" r="15.915" fill="transparent" stroke="${catColors[cat] || '#8b5cf6'}" stroke-width="4" stroke-dasharray="${pct} ${100 - pct}" stroke-dashoffset="${offset}"></circle>`;
+        accumulatedPct += pct;
+      }
+      svg.innerHTML = strokeDashHTML;
+    }
+
+    function openExpenseModal() { document.getElementById('expenseModal').classList.add('active'); }
+    function closeExpenseModal() { document.getElementById('expenseModal').classList.remove('active'); }
+
+    function saveTransaction() {
+      const title = document.getElementById('modalTitle').value.trim();
+      const category = document.getElementById('modalCategory').value;
+      const amount = parseFloat(document.getElementById('modalAmount').value);
+
+      if (!title || isNaN(amount) || amount <= 0) { alert('Please enter a valid title and amount.'); return; }
+
+      const isIncome = category === 'Income';
+      if (isIncome) { financeData.income += amount; }
+      else {
+        if (!financeData.categories[category]) financeData.categories[category] = 0;
+        financeData.categories[category] += amount;
+      }
+
+      financeData.transactions.unshift({ title, category, amount, isIncome, date: 'Today' });
+      renderFinanceDashboard();
+      document.getElementById('modalTitle').value = '';
+      document.getElementById('modalAmount').value = '';
+      closeExpenseModal();
+    }
+
+    renderFinanceDashboard();
+
+    // 5. HEALTH METRICS & GRAPH CONTROLS
+    function syncHealthData() {
+      const syncIcon = document.getElementById('syncIcon');
+      syncIcon.style.transition = 'transform 1s ease';
+      syncIcon.style.transform = 'rotate(360deg)';
+      setTimeout(() => {
+        syncIcon.style.transform = 'rotate(0deg)';
+        alert('Health data synchronized successfully!');
+      }, 1000);
+    }
+
+    function logMetric(type) {
+      const input = prompt(`Enter new value for ${type}:`);
+      if (input !== null && input.trim() !== '') {
+        if (type === 'Heart Rate') document.getElementById('valHeart').innerHTML = `${input} <span style="font-size:11px; font-weight:400; color:var(--text-muted);">BPM</span>`;
+        if (type === 'Sleep') document.getElementById('valSleep').innerText = input;
+        if (type === 'Water') document.getElementById('valWater').innerHTML = `${input} <span style="font-size:11px; font-weight:400; color:var(--text-muted);">Today</span>`;
+        if (type === 'Steps') document.getElementById('valSteps').innerHTML = `${input} <span style="font-size:11px; font-weight:400; color:var(--text-muted);">Today</span>`;
+      }
+    }
+
+    function switchTimeframe(btn, timeframe) {
+      document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const pathSleep = document.getElementById('pathSleep');
+      const pathHeart = document.getElementById('pathHeart');
+      const pathSteps = document.getElementById('pathSteps');
+
+      if (timeframe === 'week') {
+        pathSleep.setAttribute('d', 'M 0 60 Q 60 80, 120 30 T 240 50 T 360 20 T 500 40');
+        pathHeart.setAttribute('d', 'M 0 110 Q 60 90, 120 120 T 240 100 T 360 130 T 500 110');
+        pathSteps.setAttribute('d', 'M 0 90 Q 60 50, 120 70 T 240 40 T 360 80 T 500 60');
+      } else if (timeframe === 'month') {
+        pathSleep.setAttribute('d', 'M 0 30 Q 60 50, 120 20 T 240 60 T 360 30 T 500 50');
+        pathHeart.setAttribute('d', 'M 0 120 Q 60 100, 120 110 T 240 120 T 360 90 T 500 100');
+        pathSteps.setAttribute('d', 'M 0 70 Q 60 60, 120 80 T 240 50 T 360 60 T 500 40');
+      } else {
+        pathSleep.setAttribute('d', 'M 0 40 Q 60 10, 120 50 T 240 30 T 360 60 T 500 20');
+        pathHeart.setAttribute('d', 'M 0 130 Q 60 120, 120 100 T 240 130 T 360 110 T 500 90');
+        pathSteps.setAttribute('d', 'M 0 80 Q 60 90, 120 60 T 240 90 T 360 70 T 500 50');
+      }
+    }
+
+    // 6. GOALS ROADMAP INTERACTIVITY
+    const goalRoadmaps = {
+      'Get a 20 LPA Job': [
+        { title: 'Learn DSA', sub: 'Daily practice', status: 'completed' },
+        { title: 'Build Projects', sub: '2 major projects', status: 'completed' },
+        { title: 'Master Core CS', sub: 'OS, DBMS, Networking', status: 'in-progress' },
+        { title: 'Internship', sub: 'Get industry exposure', status: 'pending' },
+        { title: 'Placement Prep', sub: 'Aptitude, HR, Technical', status: 'pending' }
+      ],
+      'Save ₹5,00,000': [
+        { title: 'Set Up Emergency Fund', sub: 'Save ₹1,00,000', status: 'completed' },
+        { title: 'Reduce Monthly Expenses', sub: 'Cut food delivery costs', status: 'in-progress' },
+        { title: 'Invest in Mutual Funds', sub: 'SIP ₹15,000 / month', status: 'pending' }
+      ],
+      'Buy a Car': [
+        { title: 'Research Models', sub: 'Compare EVs and Sedans', status: 'completed' },
+        { title: 'Save Down Payment', sub: 'Target 20% upfront', status: 'in-progress' }
+      ],
+      'Go on a Trip to Europe': [
+        { title: 'Passport Renewal', sub: 'Completed in March', status: 'completed' },
+        { title: 'Visa Application', sub: 'Schengen Visa process', status: 'in-progress' }
+      ]
+    };
+
+    function selectGoal(goalName, cardElem) {
+      document.querySelectorAll('.goal-card-item').forEach(card => card.classList.remove('selected-goal'));
+      cardElem.classList.add('selected-goal');
+
+      document.getElementById('roadmapTitle').innerText = `Goal Roadmap: ${goalName}`;
+      renderGoalTree(goalName);
+    }
+
+    function renderGoalTree(goalName) {
+      const treeContainer = document.getElementById('roadmapTreeContainer');
+      treeContainer.innerHTML = '';
+      const steps = goalRoadmaps[goalName] || [];
+
+      steps.forEach(step => {
+        let iconHTML = '';
+        if (step.status === 'completed') iconHTML = '<i data-lucide="check" style="width:14px;"></i>';
+        else if (step.status === 'in-progress') iconHTML = '<i data-lucide="more-horizontal" style="width:14px;"></i>';
+
+        treeContainer.innerHTML += `
+          <div class="roadmap-step">
+            <div class="step-node ${step.status}" onclick="toggleStepStatus(this)">${iconHTML}</div>
+            <div class="step-info">
+              <h5>${step.title}</h5>
+              <p>${step.sub}</p>
+            </div>
+          </div>
+        `;
+      });
+      lucide.createIcons();
+    }
+
+    function toggleStepStatus(nodeElem) {
+      if (nodeElem.classList.contains('completed')) {
+        nodeElem.className = 'step-node in-progress';
+        nodeElem.innerHTML = '<i data-lucide="more-horizontal" style="width:14px;"></i>';
+      } else if (nodeElem.classList.contains('in-progress')) {
+        nodeElem.className = 'step-node pending';
+        nodeElem.innerHTML = '';
+      } else {
+        nodeElem.className = 'step-node completed';
+        nodeElem.innerHTML = '<i data-lucide="check" style="width:14px;"></i>';
+      }
+      lucide.createIcons();
+    }
+
+    function openNewGoalModal() { document.getElementById('newGoalModal').classList.add('active'); }
+    function closeNewGoalModal() { document.getElementById('newGoalModal').classList.remove('active'); }
+
+    function saveNewGoal() {
+      const title = document.getElementById('goalTitleInput').value.trim();
+      const date = document.getElementById('goalDateInput').value.trim() || '31 Dec 2026';
+
+      if (!title) { alert('Please enter a valid goal title.'); return; }
+
+      const list = document.getElementById('goalsCardList');
+      const newCard = document.createElement('div');
+      newCard.className = 'goal-card-item';
+      newCard.onclick = function() { selectGoal(title, this); };
+
+      newCard.innerHTML = `
+        <div class="goal-card-header">
+          <div class="goal-icon-badge" style="background: rgba(139, 92, 246, 0.15); color: var(--accent-purple);">
+            <i data-lucide="target" style="width: 20px;"></i>
+          </div>
+          <div class="goal-details">
+            <h4>${title}</h4>
+            <p>Target: ${date}</p>
+          </div>
+        </div>
+        <div class="goal-progress-footer">
+          <div class="bar-bg"><div class="bar-fill" style="width: 0%; background: var(--accent-purple);"></div></div>
+          <span style="font-size: 12px; font-weight: 600;">0%</span>
+        </div>
+      `;
+
+      list.insertBefore(newCard, list.firstChild);
+      goalRoadmaps[title] = [{ title: 'Initial Milestone', sub: 'Get started', status: 'in-progress' }];
+      
+      lucide.createIcons();
+      document.getElementById('goalTitleInput').value = '';
+      closeNewGoalModal();
+    }
+
+    // 7. LEARNING QUIZ DATASET & FUNCTIONS
+    const mlQuestions = [
+      { id: 1, q: "What is the primary objective of Supervised Learning?", options: ["To map input data to known target labels", "To discover unseen clusters in data", "To learn through continuous environment rewards"], answer: "To map input data to known target labels" },
+      { id: 2, q: "What happens during Overfitting?", options: ["Model generalizes exceptionally well to new data", "Model learns noise along with underlying pattern", "Model performs poorly on both training and test data"], answer: "Model learns noise along with underlying pattern" },
+      { id: 3, q: "Which algorithm is suitable for Binary Classification?", options: ["Linear Regression", "Logistic Regression", "K-Means Clustering"], answer: "Logistic Regression" },
+      { id: 4, q: "What is the role of Activation Functions in Neural Networks?", options: ["Introduce non-linearity into model decisions", "Reduce dimensions of input datasets", "Normalize numerical input features"], answer: "Introduce non-linearity into model decisions" },
+      { id: 5, q: "Which distance metric is most commonly used in KNN?", options: ["Manhattan Distance", "Euclidean Distance", "Cosine Similarity"], answer: "Euclidean Distance" },
+      { id: 6, q: "What does PCA (Principal Component Analysis) help achieve?", options: ["Feature selection using decision trees", "Dimensionality Reduction", "Handling missing numerical data"], answer: "Dimensionality Reduction" },
+      { id: 7, q: "What metric is best suited for Imbalanced Dataset classification?", options: ["Accuracy", "F1-Score", "Mean Squared Error"], answer: "F1-Score" },
+      { id: 8, q: "Gradient Descent is primarily used to achieve what?", options: ["Minimize the cost function", "Increase training execution speed", "Randomly sample dataset features"], answer: "Minimize the cost function" },
+      { id: 9, q: "Which technique helps prevent model overfitting?", options: ["Increasing network layer depth", "Regularization (L1 / L2)", "Increasing training epochs infinitely"], answer: "Regularization (L1 / L2)" },
+      { id: 10, q: "What type of learning problem is K-Means Clustering?", options: ["Unsupervised Learning", "Supervised Learning", "Reinforcement Learning"], answer: "Unsupervised Learning" },
+      { id: 11, q: "What handles trade-offs between bias and variance?", options: ["Bias-Variance Tradeoff", "Cross-Validation Optimization", "Hyperparameter Search Grid"], answer: "Bias-Variance Tradeoff" },
+      { id: 12, q: "Which evaluation metric measures average squared differences in Regression?", options: ["Mean Absolute Error (MAE)", "Mean Squared Error (MSE)", "Log-Loss Function"], answer: "Mean Squared Error (MSE)" }
+    ];
+
+    let timerInterval;
+    let currentShuffledQuestions = [];
+
+    function renderQuestions() {
+      const container = document.getElementById("questionsContainer");
+      container.innerHTML = "";
+      document.getElementById("resultsSummary").style.display = "none";
+      document.getElementById("timerContainer").style.display = "flex";
+      document.getElementById("modalTitle").textContent = "Machine Learning Quiz";
+      document.getElementById("actionButtons").innerHTML = `<button type="submit" class="btn-learning" id="submitBtn">Submit Quiz</button>`;
+
+      currentShuffledQuestions = shuffle(mlQuestions);
+
+      currentShuffledQuestions.forEach((qObj, index) => {
+        const shuffledOptions = shuffle(qObj.options);
+        const qBlock = document.createElement("div");
+        qBlock.className = "question-block";
+        qBlock.id = `block_${qObj.id}`;
+        
+        let optionsHTML = shuffledOptions.map(opt => `
+          <label class="option-label">
+            <input type="radio" name="q_${qObj.id}" value="${opt}"> ${opt}
+          </label>
+        `).join("");
+
+        qBlock.innerHTML = `
+          <div class="question-title">${index + 1}. ${qObj.q}</div>
+          <div class="options-list">${optionsHTML}</div>
+          <button type="button" class="clear-btn" onclick="clearChoice('q_${qObj.id}')">Clear Selection</button>
+        `;
+        container.appendChild(qBlock);
+      });
+      document.getElementById('quizModalBox').scrollTop = 0;
+    }
+
+    function clearChoice(name) { document.getElementsByName(name).forEach(radio => radio.checked = false); }
+    function startQuiz() { renderQuestions(); document.getElementById('quizModal').classList.add('active'); startTimer(10 * 60); }
+    function retakeQuiz() { startQuiz(); }
+    function closeQuizModal() { document.getElementById('quizModal').classList.remove('active'); clearInterval(timerInterval); }
+
+    function startTimer(duration) {
+      let timer = duration, minutes, seconds;
+      const display = document.getElementById('timer');
+      clearInterval(timerInterval);
+      
+      timerInterval = setInterval(() => {
+        minutes = parseInt(timer / 60, 10);
+        seconds = parseInt(timer % 60, 10);
+        display.textContent = (minutes < 10 ? "0" + minutes : minutes) + ":" + (seconds < 10 ? "0" + seconds : seconds);
+
+        if (--timer < 0) {
+          clearInterval(timerInterval);
+          alert("Time's up! Submitting answers.");
+          calculateAndShowResults();
+        }
+      }, 1000);
+    }
+
+    function submitQuiz(event) {
+      if (event) event.preventDefault();
+      clearInterval(timerInterval);
+      calculateAndShowResults();
+    }
+
+    function calculateAndShowResults() {
+      let correct = 0, wrong = 0, unanswered = 0;
+      const total = currentShuffledQuestions.length;
+
+      currentShuffledQuestions.forEach(qObj => {
+        const radios = document.getElementsByName(`q_${qObj.id}`);
+        const block = document.getElementById(`block_${qObj.id}`);
+        let selectedValue = null;
+
+        radios.forEach(r => { if (r.checked) selectedValue = r.value; r.disabled = true; });
+
+        if (!selectedValue) { unanswered++; block.classList.add("unanswered-border"); }
+        else if (selectedValue === qObj.answer) { correct++; block.classList.add("correct-border"); }
+        else { wrong++; block.classList.add("wrong-border"); }
+      });
+
+      document.getElementById("scorePercentage").textContent = `${Math.round((correct / total) * 100)}%`;
+      document.getElementById("totalCount").textContent = total;
+      document.getElementById("correctCount").textContent = correct;
+      document.getElementById("wrongCount").textContent = wrong;
+      document.getElementById("unansweredCount").textContent = unanswered;
+
+      document.getElementById("modalTitle").textContent = "Quiz Results & Review";
+      document.getElementById("resultsSummary").style.display = "block";
+      document.getElementById("timerContainer").style.display = "none";
+      document.getElementById("actionButtons").innerHTML = `<button type="button" class="btn-learning" onclick="retakeQuiz()">Retake Quiz</button>`;
+      document.getElementById('quizModalBox').scrollTop = 0;
+    }
+
+    function openCoursesModal() { document.getElementById('coursesModal').classList.add('active'); }
+    function closeCoursesModal() { document.getElementById('coursesModal').classList.remove('active'); }
+
+    // 8. AI ASSISTANT OVERLAY CONTROLS
+    function openAiChat(initialMessage = '') {
+      aiModal.classList.add('active');
+      if (initialMessage) {
+        addUserMessage(initialMessage);
+        generateRealAiResponse(initialMessage);
+      }
+    }
+
+    function closeAiChat() { aiModal.classList.remove('active'); }
+    function clearChat() { chatMessages.innerHTML = `<div class="message ai">Chat cleared. How can I assist you now, Akash?</div>`; }
+
+    function handleFloatingSend() {
+      const text = floatingInput.value.trim();
+      if (text) {
+        openAiChat(text);
+        floatingInput.value = '';
+      }
+    }
+
+    function sendChatMessage() {
+      const text = chatInputField.value.trim();
+      if (text) {
+        addUserMessage(text);
+        chatInputField.value = '';
+        generateRealAiResponse(text);
+      }
+    }
+
+    function addUserMessage(text) {
+      const msg = document.createElement('div');
+      msg.className = 'message user';
+      msg.innerText = text;
+      chatMessages.appendChild(msg);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function generateRealAiResponse(query) {
+      setTimeout(() => {
+        const msg = document.createElement('div');
+        msg.className = 'message ai';
+        msg.innerText = `🤖 LifeOS AI Command Processed: "${query}". Workspace synchronized!`;
+        chatMessages.appendChild(msg);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }, 600);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LifeOS - Unified Workspace (Mobile Edition)</title>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --bg-dark: #070712;
+      --sidebar-bg: #0b0b18;
+      --card-bg: #111124;
+      --card-border: rgba(255, 255, 255, 0.07);
+      --grid-border: #161e30;
+      --cell-bg: #111827;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --accent-purple: #8b5cf6;
+      --accent-purple-gradient: linear-gradient(135deg, #6366f1, #8b5cf6);
+      --accent-blue: #3b82f6;
+      --accent-green: #22c55e;
+      --accent-red: #ef4444;
+      --accent-cyan: #06b6d4;
+      --accent-yellow: #eab308;
+      --highlight-orange: #f97316;
+      --highlight-purple: #a855f7;
+
+      /* Calendar Badge Colors */
+      --badge-academic-bg: rgba(139, 92, 246, 0.2);
+      --badge-academic-border: #8b5cf6;
+      --badge-academic-text: #ddd6fe;
+      --badge-class-bg: rgba(56, 189, 248, 0.2);
+      --badge-class-border: #38bdf8;
+      --badge-class-text: #bae6fd;
+      --badge-personal-bg: rgba(34, 197, 94, 0.2);
+      --badge-personal-border: #22c55e;
+      --badge-personal-text: #bbf7d0;
+      --badge-other-bg: rgba(249, 115, 22, 0.2);
+      --badge-other-border: #f97316;
+      --badge-other-text: #fed7aa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 10px; }
+
+    /* ---------------- DESKTOP SIDEBAR (Hidden on Mobile) ---------------- */
+    .sidebar {
+      display: none; /* Hidden by default on mobile first approach */
+    }
+
+    @media (min-width: 769px) {
+      .sidebar {
+        display: flex;
+        width: 240px;
+        background-color: var(--sidebar-bg);
+        border-right: 1px solid var(--card-border);
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 20px 16px;
+        flex-shrink: 0;
+        z-index: 10;
+        overflow-y: auto;
+        transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .sidebar.collapsed { width: 72px; padding: 20px 10px; }
+      .sidebar.collapsed .brand-logo, .sidebar.collapsed .user-info, .sidebar.collapsed .profile-right-icon, .sidebar.collapsed .upgrade-box span, .sidebar.collapsed .upgrade-box h4, .sidebar.collapsed .upgrade-box p { display: none; }
+      body { flex-direction: row; }
+      .mobile-bottom-nav { display: none !important; }
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .brand-logo {
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .brand-logo span {
+      background: linear-gradient(135deg, #a78bfa, #3b82f6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+
+    .nav-link:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+    .nav-link.active {
+      background: linear-gradient(135deg, #6366f1 0%, #3b82f6 100%);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+    }
+
+    /* ---------------- MOBILE BOTTOM NAVIGATION BAR ---------------- */
+    .mobile-bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 64px;
+      background: rgba(11, 11, 24, 0.95);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      z-index: 100;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .mob-nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 10px;
+      font-weight: 500;
+      background: none;
+      border: none;
+      flex: 1;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .mob-nav-item.active {
+      color: #a78bfa;
+    }
+
+    .mob-nav-item.active i {
+      color: #8b5cf6;
+    }
+
+    /* ---------------- MAIN CONTENT AREA ---------------- */
+    .main-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow-y: auto;
+      position: relative;
+      padding-bottom: 70px; /* Space for mobile bottom nav */
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--card-border);
+      background: rgba(8, 8, 17, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #121225;
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      flex: 1;
+      max-width: 220px;
+      color: var(--text-muted);
+    }
+
+    .search-box input { background: transparent; border: none; outline: none; color: #fff; width: 100%; font-size: 12px; }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+
+    .min-icon-btn {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid var(--card-border);
+      color: var(--text-muted); cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+
+    .weather-widget {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--card-bg); padding: 4px 8px;
+      border-radius: 8px; border: 1px solid var(--card-border);
+      font-size: 11px; font-weight: 500;
+    }
+
+    .weather-info { display: flex; flex-direction: column; line-height: 1.1; }
+    .weather-temp { font-weight: 700; font-size: 12px; }
+    .weather-status { font-size: 9px; color: var(--text-muted); }
+
+    /* VIEW SWITCHING SECTIONS */
+    .page-view {
+      display: none;
+      padding: 16px;
+      flex-direction: column;
+      gap: 16px;
+      animation: fadeIn 0.25s ease-in-out;
+    }
+
+    .page-view.active-view { display: flex; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Common Card Styles */
+    .card, .content-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .card-header, .card-header-flex {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+    }
+
+    .card-title { font-size: 12.5px; color: var(--text-muted); font-weight: 500; }
+    .view-all { color: #8b5cf6; font-size: 11.5px; text-decoration: none; cursor: pointer; }
+    .metric-value { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+    .trend { font-size: 10.5px; display: flex; align-items: center; gap: 4px; }
+    .trend.up { color: var(--accent-green); }
+    .trend.down { color: var(--accent-red); }
+
+    /* Forcing single column stacking on mobile screens */
+    .metrics-row, .middle-row, .bottom-row, .middle-grid, .summary-grid, .metrics-grid-health, .top-grid-learning, .goals-layout-grid, .settings-container-box, .tasks-main-grid, .memory-grid-layout, .upgrade-grid-container, .upgrade-cards-grid, .perks-grid {
+      display: grid;
+      grid-template-columns: 1fr !important;
+      gap: 14px;
+    }
+
+    .timeline { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+    .timeline-item { display: flex; align-items: center; gap: 10px; }
+    .time { font-size: 10.5px; color: var(--text-muted); width: 50px; flex-shrink: 0; }
+    .timeline-card { flex: 1; background: rgba(255, 255, 255, 0.03); padding: 8px 10px; border-radius: 10px; display: flex; align-items: center; gap: 8px; border: 1px solid var(--card-border); }
+    .timeline-icon { width: 24px; height: 24px; border-radius: 6px; background: rgba(139, 92, 246, 0.15); color: var(--accent-purple); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .timeline-info h5 { font-size: 11.5px; font-weight: 600; }
+    .timeline-info p { font-size: 10px; color: var(--text-muted); }
+
+    .plan-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px 0; }
+    .plan-item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .btn-optimize { width: 100%; padding: 10px; border-radius: 10px; background: linear-gradient(135deg, #6366f1, #3b82f6); color: white; border: none; font-weight: 600; cursor: pointer; font-size: 12px; }
+
+    .progress-group { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+    .progress-item { display: flex; flex-direction: column; gap: 4px; }
+    .progress-header { display: flex; justify-content: space-between; font-size: 11.5px; }
+    .bar-bg { width: 100%; height: 6px; background: rgba(255, 255, 255, 0.08); border-radius: 10px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 10px; }
+
+    /* ================= AI MEMORY STYLES ================= */
+    .memory-top-bar { display: flex; flex-direction: column; gap: 10px; }
+    .memory-search-box {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--card-bg); border: 1px solid var(--card-border);
+      border-radius: 12px; padding: 10px 14px; color: var(--text-muted);
+    }
+    .memory-search-box input { background: transparent; border: none; outline: none; color: #fff; font-size: 13px; width: 100%; }
+    .memory-type-dropdown { background: var(--card-bg); border: 1px solid var(--card-border); color: #fff; padding: 10px; border-radius: 12px; font-size: 12.5px; outline: none; width: 100%; }
+    .memory-filter-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .memory-pill { background: var(--card-bg); border: 1px solid var(--card-border); color: var(--text-muted); padding: 6px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+    .memory-pill.active { background: #6366f1; border-color: #6366f1; color: #fff; font-weight: 600; }
+    .memory-cards-list { display: flex; flex-direction: column; gap: 8px; }
+    .memory-item-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 12px; display: flex; align-items: center; gap: 12px; }
+    .memory-item-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .memory-item-info h4 { font-size: 12.5px; font-weight: 600; color: #fff; }
+    .memory-item-info p { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+    .quick-ask-list { display: flex; flex-direction: column; gap: 8px; }
+    .quick-ask-card { background: #141b2b; border: 1px solid var(--card-border); border-radius: 10px; padding: 10px 12px; display: flex; align-items: flex-start; gap: 10px; }
+    .quick-ask-icon { width: 22px; height: 22px; border-radius: 50%; background: rgba(99, 102, 241, 0.2); color: #818cf8; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+    .quick-ask-text h5 { font-size: 12px; font-weight: 600; color: #f1f5f9; }
+    .quick-ask-text p { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ================= ANALYTICS STYLES ================= */
+    .analytics-time-pills { display: flex; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; padding: 3px; gap: 2px; width: 100%; justify-content: space-between; }
+    .analytics-pill-btn { background: none; border: none; color: var(--text-muted); padding: 6px 10px; font-size: 11.5px; font-weight: 600; border-radius: 6px; cursor: pointer; flex: 1; text-align: center; }
+    .analytics-pill-btn.active { background: #1e1b4b; color: #fff; border: 1px solid rgba(139, 92, 246, 0.4); }
+    .chart-container-analytics { position: relative; width: 100%; height: 150px; margin-top: 6px; }
+    .score-breakdown-list { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+    .score-breakdown-item { display: flex; flex-direction: column; gap: 4px; }
+    .breakdown-meta { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 500; }
+
+    /* ================= TASKS MODULE STYLES ================= */
+    .tasks-header-bar { display: flex; flex-direction: column; gap: 10px; }
+    .tasks-filters-wrapper { display: flex; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; padding: 3px; gap: 2px; }
+    .task-filter-pill { background: none; border: none; color: var(--text-muted); padding: 6px 10px; font-size: 11.5px; font-weight: 600; border-radius: 6px; cursor: pointer; flex: 1; text-align: center; }
+    .task-filter-pill.active { background: #1e1b4b; color: #fff; border: 1px solid rgba(139, 92, 246, 0.4); }
+    .task-search-input { background: #141b2b; border: 1px solid var(--card-border); color: #fff; padding: 8px 12px; border-radius: 8px; font-size: 12.5px; outline: none; width: 100%; }
+    .tasks-container-list { display: flex; flex-direction: column; gap: 10px; max-height: 400px; overflow-y: auto; }
+    .task-card-row { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .task-card-row.completed-task { opacity: 0.55; }
+    .task-checkbox-custom { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--card-border); background: #141b2b; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .task-checkbox-custom.checked { background: var(--accent-green); border-color: var(--accent-green); color: #000; }
+    .task-info-content { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+    .task-title-text { font-size: 12.5px; font-weight: 600; color: #fff; }
+    .task-card-row.completed-task .task-title-text { text-decoration: line-through; color: var(--text-muted); }
+    .task-meta-row { display: flex; align-items: center; gap: 8px; font-size: 10.5px; color: var(--text-muted); flex-wrap: wrap; }
+    .task-priority-tag { font-size: 9.5px; font-weight: 700; padding: 2px 5px; border-radius: 4px; text-transform: uppercase; }
+    .priority-high { background: rgba(239, 68, 68, 0.15); color: var(--accent-red); border: 1px solid rgba(239, 68, 68, 0.3); }
+    .priority-medium { background: rgba(249, 115, 22, 0.15); color: var(--highlight-orange); border: 1px solid rgba(249, 115, 22, 0.3); }
+    .priority-low { background: rgba(34, 197, 94, 0.15); color: var(--accent-green); border: 1px solid rgba(34, 197, 94, 0.3); }
+
+    /* ================= SMART PLANNER STYLES ================= */
+    .planner-controls-bar { display: flex; flex-direction: column; gap: 10px; }
+    .planner-view-toggles { display: flex; background-color: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; padding: 3px; width: 100%; }
+    .planner-toggle-btn { background: none; border: none; color: var(--text-muted); padding: 6px; font-size: 12px; font-weight: 500; border-radius: 6px; cursor: pointer; flex: 1; text-align: center; }
+    .planner-toggle-btn.active { background-color: #1e293b; color: #ffffff; }
+    .planner-date-nav { display: flex; align-items: center; justify-content: space-between; background-color: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 500; }
+    .planner-select-dropdown { background: #141b2b; border: 1px solid var(--card-border); color: #fff; padding: 8px; border-radius: 6px; font-size: 12.5px; outline: none; width: 100%; }
+    .planner-ai-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--accent-purple-gradient); color: #ffffff; padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; width: 100%; }
+
+    .smart-timeline-container { display: flex; flex-direction: column; gap: 12px; max-height: 400px; overflow-y: auto; padding-right: 4px; }
+    .smart-timeline-item { display: grid; grid-template-columns: 65px 20px 1fr 24px; align-items: flex-start; gap: 6px; position: relative; }
+    .smart-time-stamp { font-size: 11px; color: #94a3b8; font-weight: 500; padding-top: 1px; }
+    .smart-timeline-marker { display: flex; flex-direction: column; align-items: center; height: 100%; }
+    .smart-marker-dot { width: 7px; height: 7px; border-radius: 50%; background-color: var(--highlight-purple); box-shadow: 0 0 6px rgba(168, 85, 247, 0.6); margin-top: 5px; }
+    .smart-marker-line { width: 2px; flex-grow: 1; background: #1e293b; margin-top: 4px; min-height: 20px; }
+    .smart-event-info { display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+    .smart-event-title { font-size: 12.5px; font-weight: 600; color: #f1f5f9; }
+    .smart-event-sub { font-size: 10.5px; color: var(--text-muted); }
+    .planner-section-header { background: #161e31; padding: 6px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 700; color: #cbd5e1; display: flex; justify-content: space-between; margin: 8px 0 4px 0; border-left: 3px solid #6366f1; }
+    .smart-bullet-list { display: flex; flex-direction: column; gap: 8px; }
+    .smart-bullet-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #cbd5e1; }
+    .smart-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .smart-dot-orange { background-color: var(--highlight-orange); }
+    .smart-dot-green { background-color: var(--accent-green); }
+
+    /* ================= CALENDAR STYLES ================= */
+    .calendar-controls { display: flex; flex-direction: column; gap: 10px; }
+    .calendar-title-box { display: flex; align-items: center; gap: 10px; }
+    .calendar-title-box h2 { font-size: 18px; font-weight: 700; }
+    .calendar-title-box p { font-size: 12px; color: var(--text-muted); }
+    .nav-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn-secondary { background: var(--card-bg); border: 1px solid var(--card-border); color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 500; }
+    .arrow-group { display: flex; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 6px; overflow: hidden; }
+    .arrow-btn { background: none; border: none; color: var(--text-muted); padding: 6px 8px; cursor: pointer; display: flex; align-items: center; }
+    .btn-primary { background: var(--accent-purple-gradient); color: #fff; border: none; padding: 7px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+
+    .calendar-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .weekdays-header { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 10.5px; font-weight: 600; color: var(--text-muted); }
+    .month-cells { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .day-cell { background: var(--cell-bg); border: 1px solid var(--grid-border); border-radius: 6px; padding: 4px; display: flex; flex-direction: column; gap: 3px; min-height: 70px; cursor: pointer; }
+    .day-cell.faded { opacity: 0.35; }
+    .day-cell.selected-date { border-color: #6366f1; background: #151e31; }
+    .day-cell-top { display: flex; justify-content: space-between; align-items: center; }
+    .day-number { font-size: 10.5px; font-weight: 600; color: #94a3b8; }
+    .day-number.today-badge { background: #6366f1; color: #fff; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 9.5px; }
+
+    .event-badge { padding: 2px 4px; border-radius: 4px; font-size: 9px; border-left: 2px solid; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .badge-academic { background: var(--badge-academic-bg); border-color: var(--badge-academic-border); color: var(--badge-academic-text); }
+    .badge-class { background: var(--badge-class-bg); border-color: var(--badge-class-border); color: var(--badge-class-text); }
+    .badge-personal { background: var(--badge-personal-bg); border-color: var(--badge-personal-border); color: var(--badge-personal-text); }
+    .badge-other { background: var(--badge-other-bg); border-color: var(--badge-other-border); color: var(--badge-other-text); }
+    .event-badge strong { display: inline; font-weight: 600; margin-right: 2px; }
+
+    .legend-row { display: flex; align-items: center; gap: 10px; font-size: 10px; color: var(--text-muted); margin-top: 2px; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 4px; }
+    .legend-row .dot { width: 6px; height: 6px; border-radius: 50%; }
+
+    .widgets-col { display: flex; flex-direction: column; gap: 14px; }
+    .widget-box { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 12px; }
+    .widget-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .widget-title { font-size: 12.5px; font-weight: 600; }
+    .link-small { font-size: 11px; color: #6366f1; text-decoration: none; cursor: pointer; font-weight: 500; }
+
+    .upcoming-list { display: flex; flex-direction: column; gap: 8px; }
+    .upcoming-item { display: flex; align-items: flex-start; gap: 8px; padding: 8px; background: var(--cell-bg); border-radius: 6px; cursor: pointer; }
+    .upcoming-item h4 { font-size: 11.5px; font-weight: 600; color: #f1f5f9; }
+    .upcoming-item p { font-size: 10px; color: var(--text-muted); margin-top: 1px; }
+
+    .mini-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; gap: 2px; font-size: 10px; color: var(--text-muted); }
+    .mini-day { padding: 4px 0; border-radius: 4px; cursor: pointer; }
+    .mini-day.active { background: #6366f1 !important; color: #fff !important; font-weight: 600; }
+    .mini-day.faded { opacity: 0.3; }
+
+    .sync-list { display: flex; flex-direction: column; gap: 10px; }
+    .sync-row { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; }
+    .sync-label { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+    .status-tag { font-size: 10px; color: #22c55e; display: flex; align-items: center; gap: 3px; font-weight: 500; }
+    .btn-connect { background: #4f46e5; color: #fff; border: none; padding: 3px 10px; border-radius: 5px; font-size: 10px; font-weight: 600; cursor: pointer; }
+
+    /* ================= GOALS STYLES ================= */
+    .goal-card-item { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; cursor: pointer; }
+    .goal-card-item.selected-goal { border: 1.5px solid var(--accent-purple); box-shadow: 0 0 15px rgba(139, 92, 246, 0.2); }
+    .goal-card-header { display: flex; align-items: center; gap: 10px; }
+    .goal-icon-badge { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .goal-details h4 { font-size: 13px; font-weight: 600; color: #fff; margin-bottom: 2px; }
+    .goal-details p { font-size: 10.5px; color: var(--text-muted); }
+    .goal-progress-footer { display: flex; align-items: center; gap: 10px; }
+    .roadmap-tree { display: flex; flex-direction: column; gap: 16px; position: relative; padding-left: 6px; }
+    .roadmap-step { display: flex; gap: 12px; align-items: flex-start; position: relative; }
+    .roadmap-step:not(:last-child)::after { content: ''; position: absolute; left: 11px; top: 24px; bottom: -16px; width: 2px; border-left: 2px dashed rgba(255, 255, 255, 0.2); }
+    .step-node { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; z-index: 2; background: #121225; border: 2px solid var(--card-border); cursor: pointer; }
+    .step-node.completed { background: var(--accent-green); border-color: var(--accent-green); color: #000; }
+    .step-node.in-progress { border-color: var(--accent-green); color: var(--accent-green); }
+    .step-node.pending { border-color: rgba(255, 255, 255, 0.2); color: var(--text-muted); }
+    .step-info h5 { font-size: 12.5px; font-weight: 600; color: #fff; }
+    .step-info p { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ================= SETTINGS MODULE STYLES ================= */
+    .settings-container-box { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 20px; }
+    .settings-profile-left { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+    .settings-avatar-large { width: 90px; height: 90px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent-purple); box-shadow: 0 0 15px rgba(139, 92, 246, 0.25); }
+    .change-photo-btn { color: #8b5cf6; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; }
+    .settings-form { display: flex; flex-direction: column; gap: 14px; width: 100%; }
+    .settings-input-group { display: flex; flex-direction: column; gap: 4px; }
+    .settings-input-group label { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+    .settings-input-field { background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border); border-radius: 10px; padding: 10px 12px; color: #fff; font-size: 12.5px; outline: none; width: 100%; }
+    textarea.settings-input-field { resize: vertical; min-height: 70px; }
+    .btn-save-settings { width: 100%; background: linear-gradient(135deg, #7c3aed, #3b82f6); color: white; border: none; padding: 10px; border-radius: 10px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+
+    /* ================= UPGRADE PLAN VIEW STYLES ================= */
+    .billing-toggle-wrapper { display: inline-flex; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--card-border); padding: 3px; border-radius: 10px; gap: 2px; width: 100%; margin-bottom: 6px; }
+    .billing-pill-btn { padding: 6px 10px; border-radius: 8px; border: none; background: transparent; color: var(--text-muted); font-size: 12px; font-weight: 600; cursor: pointer; flex: 1; text-align: center; }
+    .billing-pill-btn.active { background: #1e1b4b; color: #fff; border: 1px solid rgba(139, 92, 246, 0.4); }
+    .tier-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 16px; padding: 16px 14px; display: flex; flex-direction: column; justify-content: space-between; position: relative; gap: 14px; }
+    .tier-card.popular-tier { border: 1.5px solid #8b5cf6; box-shadow: 0 0 20px rgba(139, 92, 246, 0.2); background: linear-gradient(180deg, rgba(26, 16, 60, 0.8) 0%, rgba(18, 18, 38, 0.7) 100%); }
+    .tier-popular-tag { position: absolute; top: -10px; right: 14px; background: linear-gradient(135deg, #7c3aed, #3b82f6); color: white; font-size: 9px; font-weight: 700; padding: 2px 8px; border-radius: 8px; }
+    .tier-price-val { font-size: 22px; font-weight: 800; margin-bottom: 12px; }
+    .tier-price-val span { font-size: 10px; font-weight: 400; color: var(--text-muted); }
+    .tier-feature-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .tier-feature-item { display: flex; align-items: flex-start; gap: 6px; font-size: 11.5px; line-height: 1.3; }
+    .tier-feature-item i { flex-shrink: 0; width: 13px; height: 13px; margin-top: 2px; }
+    .tier-feature-item.check-green i { color: #4ade80; }
+    .tier-feature-item.check-purple i { color: #c084fc; }
+    .tier-feature-item.check-blue i { color: #60a5fa; }
+    .tier-feature-item.check-orange i { color: #fb923c; }
+
+    .paid-perks-bar { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 14px; padding: 14px; margin-top: 14px; }
+    .perk-item { display: flex; align-items: center; gap: 8px; }
+    .perk-item i { width: 16px; height: 16px; color: #a78bfa; flex-shrink: 0; }
+    .perk-item div { font-size: 10.5px; font-weight: 600; }
+    .perk-item span { display: block; font-size: 9px; color: var(--text-muted); font-weight: 400; }
+    .guarantee-bar { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+
+    .card-input-box-wrapper { position: relative; display: flex; align-items: center; }
+    .card-input-box-wrapper i { position: absolute; left: 10px; color: var(--text-muted); width: 14px; height: 14px; }
+    .card-input-box { width: 100%; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--card-border); border-radius: 8px; padding: 9px 10px 9px 34px; color: white; font-size: 12.5px; outline: none; }
+    .card-input-box.error { border-color: var(--accent-red) !important; }
+    .validation-error-hint { font-size: 9.5px; color: var(--accent-red); display: none; margin-top: 2px; }
+
+    /* FINANCE & HEALTH STYLES */
+    .btn-add-expense { background: linear-gradient(135deg, #6366f1, #3b82f6); color: white; border: none; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+    .spending-container { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .chart-box { position: relative; width: 130px; height: 130px; flex-shrink: 0; }
+    .chart-center-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+    .category-legend { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+    .legend-item { display: flex; align-items: center; justify-content: space-between; font-size: 11px; }
+    .dot-indicator { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+    .transactions-list { display: flex; flex-direction: column; gap: 10px; max-height: 200px; overflow-y: auto; }
+    .tx-item { display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); font-size: 11.5px; }
+
+    .metric-card-health { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 12px; display: flex; gap: 10px; align-items: center; cursor: pointer; }
+    .icon-box-health { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .time-pills { display: flex; background: rgba(255, 255, 255, 0.05); border-radius: 8px; padding: 2px; gap: 2px; }
+    .pill-btn { background: transparent; border: none; color: var(--text-muted); padding: 4px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 600; cursor: pointer; }
+    .pill-btn.active { background: var(--accent-purple); color: white; }
+    .chart-container { position: relative; width: 100%; height: 130px; margin-bottom: 12px; }
+    .chart-legend { display: flex; justify-content: center; gap: 14px; font-size: 11px; color: var(--text-muted); flex-wrap: wrap; }
+    .legend-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 3px; }
+    .reminders-list { display: flex; flex-direction: column; gap: 8px; }
+    .reminder-item { display: flex; align-items: center; gap: 10px; padding: 10px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--card-border); border-radius: 10px; cursor: pointer; }
+
+    /* LEARNING STYLES */
+    .course-list { display: flex; flex-direction: column; gap: 12px; }
+    .course-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .course-name { font-size: 12px; color: #cbd5e1; width: 110px; flex-shrink: 0; }
+    .progress-bar-container { flex-grow: 1; background-color: #1e293b; height: 6px; border-radius: 10px; overflow: hidden; }
+    .progress-bar { height: 100%; border-radius: 10px; }
+    .course-percentage { font-size: 12px; font-weight: 600; width: 32px; text-align: right; }
+    .streak-card { display: flex; justify-content: space-between; align-items: center; }
+    .streak-icon-box { background: rgba(249, 115, 22, 0.1); width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .streak-icon-box svg { width: 24px; height: 24px; color: var(--highlight-orange); fill: var(--highlight-orange); }
+    .btn-learning { display: inline-block; width: 100%; text-align: center; background: var(--accent-purple-gradient); color: #ffffff; padding: 9px 12px; border-radius: 8px; text-decoration: none; font-size: 12.5px; font-weight: 600; border: none; cursor: pointer; }
+
+    /* AI Tip Banner */
+    .ai-tip-banner { background: linear-gradient(135deg, rgba(30, 27, 75, 0.6), rgba(17, 24, 39, 0.8)); border: 1px solid rgba(139, 92, 246, 0.3); border-radius: 12px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; font-size: 11.5px; }
+
+    /* FLOATING AI PROMPT BAR */
+    .floating-prompt {
+      position: fixed; bottom: 74px; left: 50%; transform: translateX(-50%);
+      width: 92%; max-width: 480px; background: rgba(18, 18, 37, 0.95); backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 24px; padding: 6px 12px;
+      display: flex; align-items: center; gap: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.6); z-index: 90;
+    }
+    .orb-btn { width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #a855f7, #6366f1); border: none; cursor: pointer; flex-shrink: 0; }
+    .prompt-input { flex: 1; background: transparent; border: none; outline: none; color: #fff; font-size: 12px; }
+    .send-btn { width: 28px; height: 28px; border-radius: 50%; background: #6366f1; color: white; border: none; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+
+    /* AI CHAT MODAL OVERLAY */
+    .ai-modal-overlay {
+      position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important;
+      background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(10px); z-index: 9999 !important; display: none; justify-content: center !important; align-items: center !important; padding: 10px;
+    }
+    .ai-modal-overlay.active { display: flex !important; }
+    .ai-chat-window { width: 100%; max-width: 500px; height: 85vh; background: #0f0f23; border: 1px solid rgba(139, 92, 246, 0.3); border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; margin: auto !important; }
+    .chat-header { padding: 12px 16px; background: rgba(255, 255, 255, 0.03); border-bottom: 1px solid var(--card-border); display: flex; align-items: center; justify-content: space-between; }
+    .chat-messages { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .message { max-width: 88%; padding: 10px 14px; border-radius: 14px; font-size: 12px; line-height: 1.4; }
+    .message.ai { background: rgba(139, 92, 246, 0.15); border: 1px solid rgba(139, 92, 246, 0.3); color: #fff; align-self: flex-start; border-bottom-left-radius: 4px; }
+    .message.user { background: linear-gradient(135deg, #6366f1, #3b82f6); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+    .chat-input-area { padding: 10px 14px; background: rgba(255, 255, 255, 0.02); border-top: 1px solid var(--card-border); display: flex; gap: 8px; }
+    .chat-input-field { flex: 1; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--card-border); border-radius: 10px; padding: 8px 12px; color: #fff; outline: none; font-size: 12px; }
+    .chat-send-btn { background: linear-gradient(135deg, #7c3aed, #3b82f6); border: none; color: white; padding: 0 14px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 12px; }
+
+    /* MODALS & OVERLAYS */
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(8px); z-index: 1000;
+      display: none; align-items: center; justify-content: center; padding: 12px;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal-box, .modal-card {
+      background: #0f0f23; border: 1px solid rgba(139, 92, 246, 0.3);
+      border-radius: 16px; padding: 18px; width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; position: relative;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .close-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .form-group label { font-size: 11px; color: var(--text-muted); }
+    .form-group input, .form-group select { background: var(--cell-bg); border: 1px solid var(--card-border); padding: 9px; border-radius: 8px; color: #fff; font-size: 12.5px; width: 100%; }
+
+    .selected-date-indicator { background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.35); color: #cbd5e1; padding: 8px; border-radius: 8px; font-size: 11.5px; display: flex; align-items: center; gap: 6px; }
+    .time-picker-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .time-picker-grid select { background: var(--cell-bg); border: 1px solid var(--card-border); color: #fff; padding: 8px 4px; border-radius: 8px; font-size: 12px; outline: none; }
+
+    .question-block { margin-bottom: 14px; background: #182030; padding: 12px; border-radius: 10px; border: 1px solid var(--card-border); }
+    .question-block.correct-border { border-color: var(--accent-green); }
+    .question-block.wrong-border { border-color: var(--accent-red); }
+    .question-block.unanswered-border { border-color: var(--highlight-orange); }
+    .question-title { font-size: 12.5px; font-weight: 600; margin-bottom: 8px; }
+    .options-list { display: flex; flex-direction: column; gap: 6px; }
+    .option-label { display: flex; align-items: center; gap: 8px; background: #121827; padding: 8px; border-radius: 6px; border: 1px solid var(--card-border); cursor: pointer; font-size: 12px; }
+    .clear-btn { margin-top: 6px; background: transparent; border: 1px solid #374151; color: var(--text-muted); padding: 3px 6px; border-radius: 4px; font-size: 10px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <!-- DESKTOP LEFT SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div>
+      <div class="brand">
+        <a href="javascript:void(0)" onclick="switchView('view-dashboard')" class="brand-logo" title="Go to Dashboard">
+          Life<span>OS</span>
+        </a>
+      </div>
+      <ul class="nav-list">
+        <li><a href="javascript:void(0)" onclick="switchView('view-dashboard')" class="nav-link active" id="nav-dashboard"><i data-lucide="layout-dashboard" style="width:18px;"></i> <span>Dashboard</span></a></li>
+        <li><a href="javascript:void(0)" onclick="openAiChat()" class="nav-link"><i data-lucide="bot" style="width:18px;"></i> <span>AI Assistant</span></a></li>
+        <li><a href="javascript:void(0)" onclick="switchView('view-planner')" class="nav-link" id="nav-planner"><i data-lucide="calendar" style="width:18px;"></i> <span>Planner</span></a></li>
+        <li><a href="javascript:void(0)" onclick="switchView('view-tasks')" class="nav-link" id="nav-tasks"><i data-lucide="check-square" style="width:18px;"></i> <span>Tasks</span></a></li>
+        <li><a href="javascript:void(0)" onclick="switchView('view-calendar')" class="nav-link" id="nav-calendar"><i data-lucide="calendar-days" style="width:18px;"></i> <span>Calendar</span></a></li>
+        <li><a href="javascript:void(0)" onclick="switchView('view-finance')" class="nav-link" id="nav-finance"><i data-lucide="wallet" style="width:18px;"></i> <span>Finance</span></a></li>
+        <li><a href="javascript:void(0)" onclick="switchView('view-health')" class="nav-link" id="nav-health"><i data-lucide="heart" style="width:18px;"></i> <span>Health</span></a></li>
+        <li><a href="javascript:void(0)" onclick="switchView('view-learning')" class="nav-link" id="nav-learning"><i data-lucide="book-open" style="width:18px;"></i> <span>Learning</span></a></li>
+        <li><a href="javascript:void(0)" onclick="switchView('view-goals')" class="nav-link" id="nav-goals"><i data-lucide="target" style="width:18px;"></i> <span>Goals</span></a></li>
+        <li><a href="javascript:void(0)" onclick="switchView('view-memory')" class="nav-link" id="nav-memory"><i data-lucide="brain" style="width:18px;"></i> <span>AI Memory</span></a></li>
+        <li><a href="javascript:void(0)" onclick="switchView('view-analytics')" class="nav-link" id="nav-analytics"><i data-lucide="bar-chart-2" style="width:18px;"></i> <span>Analytics</span></a></li>
+        <li><a href="javascript:void(0)" onclick="switchView('view-settings')" class="nav-link" id="nav-settings"><i data-lucide="settings" style="width:18px;"></i> <span>Settings</span></a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="mobile-bottom-nav">
+    <button class="mob-nav-item active" id="mobNavDashboard" onclick="switchView('view-dashboard')">
+      <i data-lucide="layout-dashboard" style="width:20px;"></i>
+      <span>Home</span>
+    </button>
+    <button class="mob-nav-item" id="mobNavPlanner" onclick="switchView('view-planner')">
+      <i data-lucide="calendar" style="width:20px;"></i>
+      <span>Planner</span>
+    </button>
+    <button class="mob-nav-item" id="mobNavTasks" onclick="switchView('view-tasks')">
+      <i data-lucide="check-square" style="width:20px;"></i>
+      <span>Tasks</span>
+    </button>
+    <button class="mob-nav-item" id="mobNavCalendar" onclick="switchView('view-calendar')">
+      <i data-lucide="calendar-days" style="width:20px;"></i>
+      <span>Calendar</span>
+    </button>
+    <button class="mob-nav-item" onclick="openAiChat()">
+      <i data-lucide="bot" style="width:20px; color:#a78bfa;"></i>
+      <span>AI Chat</span>
+    </button>
+  </nav>
+
+  <!-- MAIN SCROLLABLE CONTENT AREA -->
+  <main class="main-wrapper">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="search-box">
+        <i data-lucide="search" style="width: 14px;"></i>
+        <input type="text" id="topSearchInput" placeholder="Ask LifeOS..." onkeydown="if(event.key === 'Enter'){ openAiChat(this.value); this.value=''; }" />
+      </div>
+
+      <div class="top-actions">
+        <button class="min-icon-btn" onclick="openAiChat()" title="AI Insights"><i data-lucide="sparkles" style="width:14px;"></i></button>
+        <a href="javascript:void(0)" onclick="switchView('view-settings')" class="min-icon-btn" title="Profile"><i data-lucide="user" style="width:14px;"></i></a>
+
+        <div class="weather-widget" id="weatherWidget" title="Live Local Weather">
+          <span id="weatherIcon"><i data-lucide="cloud-sun" style="color: #60a5fa; width:14px;"></i></span>
+          <div class="weather-info">
+            <span class="weather-temp" id="liveTemp">29°C</span>
+            <span class="weather-status" id="weatherStatus">Mumbai</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+    <div class="page-view active-view" id="view-dashboard">
+      <div class="greeting-header">
+        <h1 id="greetingHeading" style="font-size: 20px;">Good evening, Akash 👋</h1>
+        <p style="font-size: 11.5px; color: var(--text-muted);">Here's your daily summary.</p>
+      </div>
+
+      <div class="metrics-row">
+        <div class="card">
+          <div class="card-title">Life Score</div>
+          <div class="metric-value">89 <span style="font-size:11px; color:var(--text-muted);">/100</span></div>
+          <div class="trend up"><i data-lucide="arrow-up" style="width: 10px;"></i> 6% from yesterday</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Productivity</div>
+          <div class="metric-value">92%</div>
+          <div class="trend up"><i data-lucide="arrow-up" style="width: 10px;"></i> 8%</div>
+        </div>
+        <div class="card" onclick="switchView('view-health')" style="cursor:pointer;">
+          <div class="card-title">Health</div>
+          <div class="metric-value">76%</div>
+          <div class="trend down"><i data-lucide="arrow-down" style="width: 10px;"></i> 3%</div>
+        </div>
+        <div class="card" onclick="switchView('view-finance')" style="cursor:pointer;">
+          <div class="card-title">Finance</div>
+          <div class="metric-value">81%</div>
+          <div class="trend up"><i data-lucide="arrow-up" style="width: 10px;"></i> 5%</div>
+        </div>
+      </div>
+
+      <div class="middle-row">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Today's Schedule</span>
+            <span class="view-all" onclick="switchView('view-calendar')">View Calendar</span>
+          </div>
+          <div class="timeline" id="dashboardScheduleTimeline"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title" style="display:flex; align-items:center; gap:4px;">
+              <i data-lucide="sparkles" style="color:#a78bfa; width:14px;"></i> AI Recommendation
+            </span>
+          </div>
+          <p style="font-size: 11.5px; color: var(--text-muted); line-height: 1.4;">
+            You slept only 5 hours last night and have an exam scheduled soon.
+          </p>
+          <ul class="plan-list">
+            <li class="plan-item"><i data-lucide="x-circle" style="color:var(--accent-red); width:14px;"></i> Skip heavy workouts today</li>
+            <li class="plan-item"><i data-lucide="check-circle" style="color:var(--accent-green); width:14px;"></i> Study session prioritized</li>
+            <li class="plan-item"><i data-lucide="check-circle" style="color:var(--accent-green); width:14px;"></i> Sleep by 11:00 PM</li>
+          </ul>
+          <button class="btn-optimize" onclick="openOptimizerModal()">Optimize My Day</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 2: SMART PLANNER ==================== -->
+    <div class="page-view" id="view-planner">
+      <div>
+        <h1 style="font-size: 20px; margin-bottom: 2px;">Smart Planner</h1>
+        <p style="font-size: 12px; color: var(--text-muted);">AI optimized calendar schedule.</p>
+      </div>
+
+      <div class="planner-controls-bar">
+        <div class="planner-view-toggles">
+          <button class="planner-toggle-btn active" id="btnPlanDay" onclick="setPlannerTab('day')">Day</button>
+          <button class="planner-toggle-btn" id="btnPlanWeek" onclick="setPlannerTab('week')">Week</button>
+          <button class="planner-toggle-btn" id="btnPlanMonth" onclick="setPlannerTab('month')">Month</button>
+        </div>
+
+        <div class="planner-date-nav" id="plannerNavContainer">
+          <button class="arrow-btn" onclick="changePlannerDate(-1)"><i data-lucide="chevron-left" style="width: 14px;"></i></button>
+          <span id="plannerCurrentDate" style="font-size:12.5px;">--</span>
+          <button class="arrow-btn" onclick="changePlannerDate(1)"><i data-lucide="chevron-right" style="width: 14px;"></i></button>
+        </div>
+
+        <button class="planner-ai-btn" onclick="openOptimizerModal()">
+          <i data-lucide="sparkles" style="width: 14px; height: 14px;"></i>
+          <span>AI Optimize</span>
+        </button>
+      </div>
+
+      <div class="smartplanner-grid">
+        <div class="card">
+          <div class="smart-timeline-container" id="plannerTimelineContainer"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 3: TASKS MODULE ==================== -->
+    <div class="page-view" id="view-tasks">
+      <div class="tasks-header-bar">
+        <div>
+          <h1 style="font-size: 20px; margin-bottom: 2px;">Tasks & To-Dos</h1>
+          <p style="font-size: 12px; color: var(--text-muted);">Organize and crush your deliverables.</p>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <input type="text" class="task-search-input" id="taskSearchQuery" placeholder="Search tasks..." oninput="renderTaskList()" />
+          <button class="btn-primary" style="width:100%; justify-content:center;" onclick="openNewTaskModal()">
+            <i data-lucide="plus" style="width: 14px;"></i> New Task
+          </button>
+        </div>
+      </div>
+
+      <div class="tasks-main-grid">
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div class="tasks-filters-wrapper">
+            <button class="task-filter-pill active" id="taskFilterAll" onclick="setTaskFilter('all')">All</button>
+            <button class="task-filter-pill" id="taskFilterPending" onclick="setTaskFilter('pending')">Pending</button>
+            <button class="task-filter-pill" id="taskFilterCompleted" onclick="setTaskFilter('completed')">Done</button>
+          </div>
+          <div class="tasks-container-list" id="tasksListContainer"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 4: FULL DYNAMIC CALENDAR ==================== -->
+    <div class="page-view" id="view-calendar">
+      <div class="calendar-controls">
+        <div class="calendar-title-box">
+          <i data-lucide="calendar" style="width: 20px; height: 20px; color: #8b5cf6;"></i>
+          <div>
+            <h2>Calendar</h2>
+            <p>Your schedule at a glance.</p>
+          </div>
+        </div>
+        <div class="nav-actions">
+          <button class="btn-secondary" onclick="goToToday()">Today</button>
+          <div class="arrow-group">
+            <button class="arrow-btn" onclick="shiftMonth(-1)"><i data-lucide="chevron-left" style="width: 14px;"></i></button>
+            <button class="arrow-btn" onclick="shiftMonth(1)"><i data-lucide="chevron-right" style="width: 14px;"></i></button>
+          </div>
+          <button class="btn-primary" onclick="openAddEventModalForSelectedDate()">
+            <i data-lucide="plus" style="width: 14px;"></i> Add
+          </button>
+        </div>
+      </div>
+
+      <div class="calendar-content-grid">
+        <div class="calendar-card">
+          <div class="weekdays-header">
+            <div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div>
+          </div>
+          <div class="month-cells" id="mainGridCells"></div>
+        </div>
+        <div class="widgets-col">
+          <div class="widget-box">
+            <div class="widget-header">
+              <span class="widget-title">Upcoming Events</span>
+              <a class="link-small" onclick="openModal('upcomingModal')">View All</a>
+            </div>
+            <div class="upcoming-list" id="upcomingWidgetList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 5: DYNAMIC FINANCE ==================== -->
+    <div class="page-view" id="view-finance">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <div>
+          <h1 style="font-size: 20px; margin-bottom: 2px;">Finance</h1>
+          <p style="font-size: 12px; color: var(--text-muted);">Manage your money smartly.</p>
+        </div>
+        <button class="btn-add-expense" onclick="openExpenseModal()">
+          <i data-lucide="plus" style="width: 14px;"></i> Add
+        </button>
+      </div>
+
+      <div class="summary-grid">
+        <div class="card">
+          <div class="card-title">Total Balance</div>
+          <div class="metric-value" id="valBalance" style="font-size:18px;">₹48,540.00</div>
+          <div class="trend up"><i data-lucide="arrow-up" style="width: 10px;"></i> ₹5,410 (12.8%)</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Income</div>
+          <div class="metric-value" id="valIncome" style="color:var(--accent-green); font-size:18px;">₹65,000.00</div>
+        </div>
+        <div class="card">
+          <div class="card-title">Expenses</div>
+          <div class="metric-value" id="valExpenses" style="color:var(--accent-red); font-size:18px;">₹29,570.00</div>
+        </div>
+      </div>
+
+      <div class="middle-grid">
+        <div class="content-card">
+          <div class="card-title" style="margin-bottom:10px;">Spending Overview</div>
+          <div class="spending-container">
+            <div class="chart-box">
+              <svg width="130" height="130" viewBox="0 0 42 42" id="svgDonutChart"></svg>
+              <div class="chart-center-text">
+                <div class="total-val" id="chartTotalVal" style="font-size:13px; font-weight:700;">₹29,570</div>
+                <div style="font-size: 9px; color: var(--text-muted);">Total</div>
+              </div>
+            </div>
+            <div class="category-legend" id="categoryLegendContainer"></div>
+          </div>
+        </div>
+        <div class="content-card">
+          <div class="card-title" style="margin-bottom:10px;">Recent Transactions</div>
+          <div class="transactions-list" id="txContainer"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 6: HEALTH WEBPAGE ==================== -->
+    <div class="page-view" id="view-health">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h1 style="font-size: 20px; margin-bottom: 2px;">Health</h1>
+          <p style="font-size: 12px; color: var(--text-muted);">Track & improve wellness.</p>
+        </div>
+        <button class="btn-primary" onclick="syncHealthData()">
+          <i data-lucide="refresh-cw" id="syncIcon" style="width: 12px;"></i> Sync
+        </button>
+      </div>
+
+      <div class="metrics-grid-health">
+        <div class="metric-card-health" onclick="logMetric('Heart Rate')">
+          <div class="icon-box-health" style="background: rgba(239, 68, 68, 0.15); color: var(--accent-red);"><i data-lucide="activity" style="width:18px;"></i></div>
+          <div>
+            <div style="font-size:10px; color:var(--text-muted);">Heart Rate</div>
+            <div style="font-size:16px; font-weight:700;" id="valHeart">72 <span style="font-size:10px; font-weight:400; color:var(--text-muted);">BPM</span></div>
+          </div>
+        </div>
+        <div class="metric-card-health" onclick="logMetric('Sleep')">
+          <div class="icon-box-health" style="background: rgba(139, 92, 246, 0.15); color: var(--accent-purple);"><i data-lucide="moon" style="width:18px;"></i></div>
+          <div>
+            <div style="font-size:10px; color:var(--text-muted);">Sleep</div>
+            <div style="font-size:16px; font-weight:700;" id="valSleep">6h 15m</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 7: LEARNING SECTION ==================== -->
+    <div class="page-view" id="view-learning">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <div>
+          <h1 style="font-size: 20px; margin-bottom: 2px;">Learning</h1>
+          <p style="font-size: 12px; color: var(--text-muted);">Your AI study coach.</p>
+        </div>
+        <a class="view-all" onclick="openCoursesModal()" style="font-size:12px;">View All</a>
+      </div>
+
+      <div class="top-grid-learning">
+        <div class="card">
+          <div class="card-title">Your Courses</div>
+          <div class="course-list" style="margin-top:10px;">
+            <div class="course-item">
+              <span class="course-name">Machine Learning</span>
+              <div class="progress-bar-container"><div class="progress-bar" style="width: 78%; background: linear-gradient(90deg, #818cf8, #a7f3d0);"></div></div>
+              <span class="course-percentage" style="color: #a7f3d0;">78%</span>
+            </div>
+          </div>
+        </div>
+        <div class="card streak-card">
+          <div>
+            <div class="card-title" style="margin-bottom: 4px;">Study Streak</div>
+            <h2 style="font-size: 26px; font-weight: 700;">12 <span style="font-size:12px; font-weight:normal; color:var(--text-muted);">Days</span></h2>
+            <div style="color: var(--highlight-orange); font-size: 12px; font-weight: 600; margin-top: 4px;">Keep it up! 🔥</div>
+          </div>
+          <div class="streak-icon-box">
+            <i data-lucide="flame"></i>
+          </div>
+        </div>
+      </div>
+      <button class="btn-learning" onclick="startQuiz()">Start AI Quiz</button>
+    </div>
+
+    <!-- ==================== VIEW 8: GOALS SECTION ==================== -->
+    <div class="page-view" id="view-goals">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <div>
+          <h1 style="font-size: 20px; margin-bottom: 2px;">Goals</h1>
+          <p style="font-size: 12px; color: var(--text-muted);">Achieve your dreams.</p>
+        </div>
+        <button class="btn-add-expense" onclick="openNewGoalModal()">
+          <i data-lucide="plus" style="width: 14px;"></i> New
+        </button>
+      </div>
+
+      <div class="goals-layout-grid">
+        <div style="display: flex; flex-direction: column; gap: 10px;" id="goalsCardList">
+          <div class="goal-card-item selected-goal" onclick="selectGoal('Get a 20 LPA Job', this)">
+            <div class="goal-card-header">
+              <div class="goal-icon-badge" style="background: rgba(34, 197, 94, 0.15); color: var(--accent-green);">
+                <i data-lucide="briefcase" style="width: 18px;"></i>
+              </div>
+              <div class="goal-details">
+                <h4>Get a 20 LPA Job</h4>
+                <p>Target: 31 Dec 2028</p>
+              </div>
+            </div>
+            <div class="goal-progress-footer">
+              <div class="bar-bg"><div class="bar-fill" style="width: 45%; background: var(--accent-green);"></div></div>
+              <span style="font-size: 11px; font-weight: 600;">45%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 9: AI MEMORY MODULE ==================== -->
+    <div class="page-view" id="view-memory">
+      <div>
+        <h1 style="font-size: 20px; margin-bottom: 2px;">AI Memory</h1>
+        <p style="font-size: 12px; color: var(--text-muted);">Your second brain.</p>
+      </div>
+
+      <div class="memory-top-bar">
+        <div class="memory-search-box">
+          <i data-lucide="search" style="width: 14px;"></i>
+          <input type="text" id="memorySearchInput" placeholder="Search your memories..." oninput="renderMemoryCards()" />
+        </div>
+        <select class="memory-type-dropdown" id="memoryTypeSelect" onchange="filterMemoryByType(this.value)">
+          <option value="all">All Types</option>
+          <option value="Documents">Documents</option>
+          <option value="Notes">Notes</option>
+          <option value="Images">Images</option>
+        </select>
+      </div>
+
+      <div class="memory-filter-pills">
+        <button class="memory-pill active" id="memPillAll" onclick="setMemoryFilter('all')">All</button>
+        <button class="memory-pill" id="memPillDocs" onclick="setMemoryFilter('Documents')">Documents</button>
+        <button class="memory-pill" id="memPillNotes" onclick="setMemoryFilter('Notes')">Notes</button>
+      </div>
+
+      <div class="memory-cards-list" id="memoryCardsContainer"></div>
+    </div>
+
+    <!-- ==================== VIEW 10: ANALYTICS MODULE ==================== -->
+    <div class="page-view" id="view-analytics">
+      <div>
+        <h1 style="font-size: 20px; margin-bottom: 2px;">Life Analytics</h1>
+        <p style="font-size: 12px; color: var(--text-muted);">Performance review.</p>
+      </div>
+      <div class="analytics-time-pills">
+        <button class="analytics-pill-btn active" onclick="switchAnalyticsScope(this, '7d')">7D</button>
+        <button class="analytics-pill-btn" onclick="switchAnalyticsScope(this, '30d')">30D</button>
+        <button class="analytics-pill-btn" onclick="switchAnalyticsScope(this, '90d')">90D</button>
+      </div>
+      <div class="metrics-row">
+        <div class="card">
+          <div class="card-title">Life Score</div>
+          <div class="metric-value">89 <span style="font-size:11px; color:var(--text-muted);">/100</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 11: SETTINGS MODULE ==================== -->
+    <div class="page-view" id="view-settings">
+      <div>
+        <h1 style="font-size: 20px; margin-bottom: 2px;">Settings</h1>
+        <p style="font-size: 12px; color: var(--text-muted);">Customize your profile.</p>
+      </div>
+      <div class="settings-container-box">
+        <div class="settings-profile-left">
+          <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200&auto=format&fit=crop&q=80" alt="Profile" class="settings-avatar-large" id="settingsAvatarPreview" />
+          <input type="file" id="avatarFileInput" accept="image/*" style="display:none;" onchange="previewUserAvatar(event)" />
+          <a class="change-photo-btn" onclick="document.getElementById('avatarFileInput').click()">Change Photo</a>
+        </div>
+        <form class="settings-form" onsubmit="saveProfileSettings(event)">
+          <div class="settings-input-group">
+            <label>Full Name</label>
+            <input type="text" id="settingFullName" class="settings-input-field" value="Akash Chauhan" required />
+          </div>
+          <button type="submit" class="btn-save-settings">Save Changes</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 12: UPGRADE PLANS ==================== -->
+    <div class="page-view" id="view-upgrade">
+      <div>
+        <h1 style="font-size: 20px; margin-bottom: 2px;">Upgrade Plan</h1>
+        <p style="font-size: 12px; color: var(--text-muted);">Unlock full AI capabilities.</p>
+      </div>
+      <div class="upgrade-grid-container">
+        <div class="tier-card popular-tier">
+          <span class="tier-popular-tag">POPULAR</span>
+          <div>
+            <h3 style="font-size: 15px; font-weight: 700; margin-bottom: 2px;">LifeOS Pro</h3>
+            <div class="tier-price-val" id="proTierPrice">₹499 <span>/month</span></div>
+            <ul class="tier-feature-list">
+              <li class="tier-feature-item check-purple"><i data-lucide="check-circle-2"></i><div><strong>Unlimited AI Assistant</strong></div></li>
+            </ul>
+          </div>
+          <button class="btn-primary" style="width:100%; justify-content:center;" onclick="openCreditCardModal('LifeOS Pro')">Start Free Trial</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLOATING PROMPT BAR -->
+    <div class="floating-prompt">
+      <button class="orb-btn" onclick="openAiChat()"></button>
+      <input type="text" id="floatingInput" class="prompt-input" placeholder="Ask me anything..." onkeydown="if(event.key === 'Enter') handleFloatingSend()" />
+      <button class="send-btn" onclick="handleFloatingSend()"><i data-lucide="arrow-up" style="width: 14px;"></i></button>
+    </div>
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+  <div class="ai-modal-overlay" id="aiModal">
+    <div class="ai-chat-window">
+      <div class="chat-header">
+        <div style="display:flex; align-items:center; gap:8px; font-weight:600; font-size:13px;">
+          <i data-lucide="bot" style="color: #a78bfa; width:16px;"></i>
+          <span>LifeOS AI Assistant</span>
+        </div>
+        <button onclick="closeAiChat()" style="background:transparent; border:none; color:var(--text-muted); cursor:pointer;"><i data-lucide="x" style="width:18px;"></i></button>
+      </div>
+      <div class="chat-messages" id="chatMessages">
+        <div class="message ai">Hello Akash! How can I assist you today?</div>
+      </div>
+      <div class="chat-input-area">
+        <input type="text" id="chatInputField" class="chat-input-field" placeholder="Ask AI..." onkeydown="if(event.key === 'Enter') sendChatMessage()" />
+        <button class="chat-send-btn" onclick="sendChatMessage()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript application logic -->
+  <script>
+    lucide.createIcons();
+
+    function switchView(viewId) {
+      document.querySelectorAll('.page-view').forEach(view => view.classList.remove('active-view'));
+      const activeViewEl = document.getElementById(viewId);
+      if (activeViewEl) activeViewEl.classList.add('active-view');
+
+      // Update mobile bottom nav active state
+      document.querySelectorAll('.mob-nav-item').forEach(item => item.classList.remove('active'));
+      if (viewId === 'view-dashboard') document.getElementById('mobNavDashboard')?.classList.add('active');
+      if (viewId === 'view-planner') document.getElementById('mobNavPlanner')?.classList.add('active');
+      if (viewId === 'view-tasks') document.getElementById('mobNavTasks')?.classList.add('active');
+      if (viewId === 'view-calendar') document.getElementById('mobNavCalendar')?.classList.add('active');
+
+      if (viewId === 'view-calendar') updateAllCalendars();
+      else if (viewId === 'view-planner') renderPlannerSchedule();
+      else if (viewId === 'view-dashboard') renderDashboardSchedule();
+      else if (viewId === 'view-tasks') renderTaskList();
+      else if (viewId === 'view-memory') renderMemoryCards();
+      
+      lucide.createIcons();
+    }
+
+    // AI Memory Database & Functions
+    let currentMemoryType = 'all';
+    const memoryDatabase = [
+      { id: 1, title: 'Electricity Bill.pdf', date: '18 June 2025', type: 'Documents', icon: 'file-text', color: '#ef4444', bg: 'rgba(239, 68, 68, 0.15)' },
+      { id: 2, title: 'ML Notes - Unit 3', date: '17 June 2025', type: 'Notes', icon: 'file-edit', color: '#ec4899', bg: 'rgba(236, 72, 153, 0.15)' }
+    ];
+
+    function setMemoryFilter(type) {
+      currentMemoryType = type;
+      renderMemoryCards();
+    }
+
+    function filterMemoryByType(type) { setMemoryFilter(type); }
+
+    function renderMemoryCards() {
+      const container = document.getElementById('memoryCardsContainer');
+      if (!container) return;
+      container.innerHTML = '';
+      memoryDatabase.forEach(item => {
+        container.innerHTML += `
+          <div class="memory-item-card">
+            <div class="memory-item-icon" style="background:${item.bg}; color:${item.color};"><i data-lucide="${item.icon}" style="width:16px;"></i></div>
+            <div class="memory-item-info"><h4>${item.title}</h4><p>${item.date} • ${item.type}</p></div>
+          </div>
+        `;
+      });
+      lucide.createIcons();
+    }
+
+    // Tasks Engine
+    let tasksDatabase = [
+      { id: 101, title: 'Submit ML Model Assignment', priority: 'high', due: 'Today', category: 'Academic', completed: false }
+    ];
+
+    function renderTaskList() {
+      const container = document.getElementById('tasksListContainer');
+      if (!container) return;
+      container.innerHTML = '';
+      tasksDatabase.forEach(task => {
+        container.innerHTML += `
+          <div class="task-card-row ${task.completed ? 'completed-task' : ''}">
+            <div class="task-checkbox-custom ${task.completed ? 'checked' : ''}"></div>
+            <div class="task-info-content">
+              <span class="task-title-text">${task.title}</span>
+              <div class="task-meta-row">
+                <span class="task-priority-tag priority-high">${task.priority}</span>
+                <span>${task.due}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+      lucide.createIcons();
+    }
+
+    // Weather Fetching
+    async function fetchLiveWeather() {
+      try {
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=19.0760&longitude=72.8777&current_weather=true`);
+        const data = await res.json();
+        if (data && data.current_weather) {
+          document.getElementById('liveTemp').innerText = `${Math.round(data.current_weather.temperature)}°C`;
+        }
+      } catch (e) {
+        document.getElementById('liveTemp').innerText = "29°C";
+      }
+    }
+    fetchLiveWeather();
+
+    // Calendar & Planner variables
+    const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const todayDate = new Date();
+    let selectedDate = new Date(todayDate);
+    let viewYear = todayDate.getFullYear();
+    let viewMonth = todayDate.getMonth();
+    let eventsDatabase = [
+      { id: 1, year: todayDate.getFullYear(), month: todayDate.getMonth(), day: todayDate.getDate(), time: "09:00 AM", title: "DSA Lecture", location: "CS Building", category: "Class" }
+    ];
+
+    function updateAllCalendars() {
+      renderMainCalendar();
+      renderUpcomingList();
+      renderPlannerSchedule();
+      renderDashboardSchedule();
+    }
+
+    function renderMainCalendar() {
+      const container = document.getElementById('mainGridCells');
+      if (!container) return;
+      container.innerHTML = '';
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      for (let d = 1; d <= daysInMonth; d++) {
+        const cell = document.createElement('div');
+        cell.className = 'day-cell';
+        cell.innerHTML = `<div class="day-cell-top"><span class="day-number">${d}</span></div>`;
+        container.appendChild(cell);
+      }
+    }
+
+    function renderUpcomingList() {}
+    function renderPlannerSchedule() {}
+    function renderDashboardSchedule() {
+      const container = document.getElementById('dashboardScheduleTimeline');
+      if (!container) return;
+      container.innerHTML = `
+        <div class="timeline-item">
+          <span class="time">09:00 AM</span>
+          <div class="timeline-card">
+            <div class="timeline-icon"><i data-lucide="calendar" style="width: 14px;"></i></div>
+            <div class="timeline-info"><h5>DSA Lecture</h5><p>CS Building</p></div>
+          </div>
+        </div>
+      `;
+    }
+    function renderFinanceDashboard() {}
+
+    function shiftMonth(delta) {
+      viewMonth += delta;
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      updateAllCalendars();
+    }
+
+    function goToToday() {
+      viewYear = todayDate.getFullYear();
+      viewMonth = todayDate.getMonth();
+      updateAllCalendars();
+    }
+
+    function openAiChat(msg = '') {
+      document.getElementById('aiModal').classList.add('active');
+    }
+    function closeAiChat() { document.getElementById('aiModal').classList.remove('active'); }
+    function sendChatMessage() {}
+    function openOptimizerModal() { alert('AI Day Optimizer running...'); }
+    function openNewTaskModal() { alert('Create Task Modal'); }
+    function openAddEventModalForSelectedDate() { alert('Add Event Modal'); }
+    function openExpenseModal() { alert('Add Expense Modal'); }
+    function syncHealthData() { alert('Health Synced!'); }
+    function logMetric(type) { alert(`Log ${type}`); }
+    function startQuiz() { alert('Starting AI Quiz...'); }
+    function openCoursesModal() { alert('All Courses'); }
+    function openNewGoalModal() { alert('New Goal Modal'); }
+    function selectGoal(name, el) {}
+    function openCreditCardModal(plan) { alert(`Checkout for ${plan}`); }
+    function handleFloatingSend() { openAiChat(); }
+    function saveProfileSettings(e) { e.preventDefault(); alert('Profile Saved!'); }
+    function previewUserAvatar(e) {}
+
+    // Init
+    updateAllCalendars();
+    renderTaskList();
+    renderMemoryCards();
+  </script>
+</body>
+</html>

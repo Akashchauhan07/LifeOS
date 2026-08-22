@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LifeOS - Unified Dynamic Calendar</title>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --bg-main: #090d16;
+      --card-bg: #0f1523;
+      --card-border: #1a2234;
+      --grid-border: #161e30;
+      --cell-bg: #111827;
+      --text-main: #ffffff;
+      --text-muted: #7b8a9e;
+      --accent-purple: linear-gradient(135deg, #6366f1, #8b5cf6);
+      --accent-purple-hover: linear-gradient(135deg, #4f46e5, #7c3aed);
+      --badge-academic-bg: rgba(139, 92, 246, 0.2);
+      --badge-academic-border: #8b5cf6;
+      --badge-academic-text: #ddd6fe;
+      --badge-class-bg: rgba(56, 189, 248, 0.2);
+      --badge-class-border: #38bdf8;
+      --badge-class-text: #bae6fd;
+      --badge-personal-bg: rgba(34, 197, 94, 0.2);
+      --badge-personal-border: #22c55e;
+      --badge-personal-text: #bbf7d0;
+      --badge-other-bg: rgba(249, 115, 22, 0.2);
+      --badge-other-border: #f97316;
+      --badge-other-text: #fed7aa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px 32px;
+    }
+
+    .calendar-container {
+      width: 100%;
+      max-width: 1400px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .greeting h1 {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .greeting p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .top-status {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .date-location {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: right;
+      line-height: 1.4;
+    }
+
+    .weather-widget {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    /* Controls Bar */
+    .calendar-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .calendar-title-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .calendar-title-box h2 {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .calendar-title-box p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: background 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: #192236;
+    }
+
+    .arrow-group {
+      display: flex;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .arrow-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      padding: 7px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+    }
+
+    .arrow-btn:hover {
+      background: #192236;
+      color: #fff;
+    }
+
+    .btn-primary {
+      background: var(--accent-purple);
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-purple-hover);
+    }
+
+    /* Content Layout */
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 20px;
+    }
+
+    @media (max-width: 1024px) {
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Calendar Grid */
+    .calendar-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .weekdays-header {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .month-cells {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .day-cell {
+      background: var(--cell-bg);
+      border: 1px solid var(--grid-border);
+      border-radius: 8px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-height: 104px;
+      transition: border 0.2s;
+      cursor: pointer;
+    }
+
+    .day-cell:hover {
+      border-color: #2e3d5b;
+    }
+
+    .day-cell.faded {
+      opacity: 0.35;
+    }
+
+    .day-cell.selected-date {
+      border-color: #6366f1;
+      background: #151e31;
+    }
+
+    .day-cell-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2px;
+    }
+
+    .day-number {
+      font-size: 12px;
+      font-weight: 600;
+      color: #94a3b8;
+    }
+
+    .day-number.today-badge {
+      background: #6366f1;
+      color: #fff;
+      width: 20px;
+      height: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+    }
+
+    /* Event Badges */
+    .event-badge {
+      padding: 4px 6px;
+      border-radius: 5px;
+      font-size: 10px;
+      border-left: 2px solid;
+      line-height: 1.3;
+      transition: transform 0.15s ease;
+    }
+
+    .event-badge:hover {
+      transform: scale(1.02);
+    }
+
+    .badge-academic { background: var(--badge-academic-bg); border-color: var(--badge-academic-border); color: var(--badge-academic-text); }
+    .badge-class { background: var(--badge-class-bg); border-color: var(--badge-class-border); color: var(--badge-class-text); }
+    .badge-personal { background: var(--badge-personal-bg); border-color: var(--badge-personal-border); color: var(--badge-personal-text); }
+    .badge-other { background: var(--badge-other-bg); border-color: var(--badge-other-border); color: var(--badge-other-text); }
+
+    .event-badge strong {
+      display: block;
+      font-weight: 600;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    /* Right Sidebar Widgets */
+    .widgets-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .widget-box {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .widget-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .widget-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .link-small {
+      font-size: 12px;
+      color: #6366f1;
+      text-decoration: none;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .link-small:hover {
+      text-decoration: underline;
+    }
+
+    .upcoming-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .upcoming-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px;
+      background: var(--cell-bg);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .upcoming-item:hover {
+      background: #182030;
+    }
+
+    .upcoming-item h4 {
+      font-size: 12px;
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+
+    .upcoming-item p {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Mini Calendar */
+    .mini-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .mini-day {
+      padding: 6px 0;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .mini-day:hover:not(.faded) {
+      background: #1a233a;
+      color: #fff;
+    }
+
+    .mini-day.active {
+      background: #6366f1 !important;
+      color: #fff !important;
+      font-weight: 600;
+    }
+
+    .mini-day.faded {
+      opacity: 0.3;
+      cursor: default;
+    }
+
+    /* Calendar Sync */
+    .sync-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sync-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .sync-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .status-tag {
+      font-size: 11px;
+      color: #22c55e;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 500;
+    }
+
+    .btn-connect {
+      background: #4f46e5;
+      color: #fff;
+      border: none;
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-connect:hover {
+      background: #4338ca;
+    }
+
+    /* Modal Styling */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 440px;
+      padding: 24px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+    }
+
+    .close-btn:hover {
+      color: #fff;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .form-group input, .form-group select {
+      background: var(--cell-bg);
+      border: 1px solid var(--card-border);
+      padding: 10px;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="calendar-container">
+    
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="greeting">
+        <h1>Good evening, Akash 👋</h1>
+        <p>Plan your days. Stay on track.</p>
+      </div>
+      <div class="top-status">
+        <div class="date-location">
+          <div id="topHeaderDate">Thursday, 22 May 2025</div>
+          <div>Mumbai, India</div>
+        </div>
+        <div class="weather-widget">
+          <i data-lucide="cloud-sun" style="width: 20px; color: #94a3b8;"></i>
+          <span>29°C</span>
+        </div>
+        <button class="arrow-btn" onclick="alert('No unread notifications.')">
+          <i data-lucide="bell" style="width: 18px;"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Calendar Controls -->
+    <div class="calendar-controls">
+      <div class="calendar-title-box">
+        <i data-lucide="calendar" style="width: 24px; height: 24px; color: #8b5cf6;"></i>
+        <div>
+          <h2>Calendar</h2>
+          <p>Your schedule at a glance.</p>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <button class="btn-secondary" onclick="goToToday()">Today</button>
+        <div class="arrow-group">
+          <button class="arrow-btn" onclick="shiftMonth(-1)"><i data-lucide="chevron-left" style="width: 16px;"></i></button>
+          <button class="arrow-btn" onclick="shiftMonth(1)"><i data-lucide="chevron-right" style="width: 16px;"></i></button>
+        </div>
+        <button class="btn-secondary" id="monthPickerTrigger" onclick="openMonthPicker()">
+          <span id="currentMonthLabel">May 2025</span>
+          <i data-lucide="chevron-down" style="width: 13px; margin-left: 4px; vertical-align: middle;"></i>
+        </button>
+        <button class="btn-primary" onclick="openModal('addEventModal')">
+          <i data-lucide="plus" style="width: 15px;"></i> Add Event
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Grid Content -->
+    <div class="content-grid">
+      
+      <!-- Main Month Calendar -->
+      <div class="calendar-card">
+        <div class="weekdays-header">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+
+        <div class="month-cells" id="mainGridCells"></div>
+
+        <div class="legend-row">
+          <div class="legend-item"><span class="dot" style="background: #8b5cf6;"></span> Academic</div>
+          <div class="legend-item"><span class="dot" style="background: #38bdf8;"></span> Class</div>
+          <div class="legend-item"><span class="dot" style="background: #22c55e;"></span> Personal</div>
+          <div class="legend-item"><span class="dot" style="background: #f97316;"></span> Other</div>
+          <span style="margin-left: auto;">Click on any date or event to inspect</span>
+        </div>
+      </div>
+
+      <!-- Right Column Widgets -->
+      <div class="widgets-col">
+        
+        <!-- Upcoming Events Widget -->
+        <div class="widget-box">
+          <div class="widget-header">
+            <span class="widget-title">Upcoming Events</span>
+            <a class="link-small" onclick="openModal('upcomingModal')">View All</a>
+          </div>
+          <div class="upcoming-list" id="upcomingWidgetList"></div>
+        </div>
+
+        <!-- Mini Calendar Widget -->
+        <div class="widget-box">
+          <div class="widget-header">
+            <span class="widget-title" id="miniCalMonthLabel">May 2025</span>
+            <div style="display: flex; gap: 4px;">
+              <button class="arrow-btn" style="padding: 2px 4px;" onclick="shiftMonth(-1)"><i data-lucide="chevron-left" style="width: 12px;"></i></button>
+              <button class="arrow-btn" style="padding: 2px 4px;" onclick="shiftMonth(1)"><i data-lucide="chevron-right" style="width: 12px;"></i></button>
+            </div>
+          </div>
+          <div class="mini-cal-grid" id="miniCalGrid"></div>
+        </div>
+
+        <!-- Calendar Sync Widget -->
+        <div class="widget-box">
+          <div class="widget-header">
+            <span class="widget-title">Calendar Sync</span>
+          </div>
+          <div class="sync-list">
+            <div class="sync-row">
+              <div class="sync-label">
+                <i data-lucide="calendar" style="width: 15px; color: #ef4444;"></i> Google Calendar
+              </div>
+              <span class="status-tag"><i data-lucide="check-circle-2" style="width: 13px;"></i> Connected</span>
+            </div>
+            <div class="sync-row">
+              <div class="sync-label">
+                <i data-lucide="mail" style="width: 15px; color: #0284c7;"></i> Outlook Calendar
+              </div>
+              <span class="status-tag"><i data-lucide="check-circle-2" style="width: 13px;"></i> Connected</span>
+            </div>
+            <div class="sync-row">
+              <div class="sync-label">
+                <i data-lucide="calendar" style="width: 15px; color: #f97316;"></i> Apple Calendar
+              </div>
+              <button class="btn-connect" id="appleSyncBtn" onclick="toggleAppleSync()">Connect</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Add Event Modal -->
+  <div class="modal-overlay" id="addEventModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 style="font-size: 16px; font-weight: 600;">Add New Event</h3>
+        <button class="close-btn" onclick="closeModal('addEventModal')"><i data-lucide="x" style="width: 16px;"></i></button>
+      </div>
+      <form onsubmit="handleCreateEvent(event)">
+        <div class="form-group">
+          <label>Event Name</label>
+          <input type="text" id="newEventName" placeholder="e.g. Distributed Systems Lab" required>
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <select id="newEventCategory">
+            <option value="Academic">Academic</option>
+            <option value="Class">Class</option>
+            <option value="Personal">Personal</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date & Time</label>
+          <input type="datetime-local" id="newEventDateTime" required>
+        </div>
+        <div class="form-group">
+          <label>Location / Room</label>
+          <input type="text" id="newEventLocation" placeholder="e.g. Room 204 or Online">
+        </div>
+        <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; margin-top: 10px;">Create Event</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- View Event Modal -->
+  <div class="modal-overlay" id="viewEventModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalEventTitle" style="font-size: 16px; font-weight: 600;">Event Details</h3>
+        <button class="close-btn" onclick="closeModal('viewEventModal')"><i data-lucide="x" style="width: 16px;"></i></button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 12px; font-size: 13px; color: #cbd5e1;">
+        <div><strong>Date:</strong> <span id="modalEventDate">--</span></div>
+        <div><strong>Time:</strong> <span id="modalEventTime">--</span></div>
+        <div><strong>Location:</strong> <span id="modalEventLocation">--</span></div>
+        <div><strong>Category:</strong> <span id="modalEventCategory">--</span></div>
+      </div>
+      <button class="btn-secondary" style="width: 100%; margin-top: 20px;" onclick="closeModal('viewEventModal')">Close</button>
+    </div>
+  </div>
+
+  <!-- Upcoming Events View All Modal -->
+  <div class="modal-overlay" id="upcomingModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 style="font-size: 16px; font-weight: 600;">All Scheduled Events</h3>
+        <button class="close-btn" onclick="closeModal('upcomingModal')"><i data-lucide="x" style="width: 16px;"></i></button>
+      </div>
+      <div class="upcoming-list" id="allEventsModalList" style="max-height: 380px; overflow-y: auto;"></div>
+    </div>
+  </div>
+
+  <script>
+    const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+    // App State: Initialized to 22 May 2025
+    let selectedDate = new Date(2025, 4, 22);
+    let viewYear = 2025;
+    let viewMonth = 4;
+
+    // Sample events database mapped to dates
+    let eventsDatabase = [
+      { id: 1, year: 2025, month: 4, day: 2, time: "11:00 AM", title: "DBMS Lecture", location: "Comp. Building", category: "Class" },
+      { id: 2, year: 2025, month: 4, day: 2, time: "06:00 PM", title: "Project Meeting", location: "Meeting Room B", category: "Academic" },
+      { id: 3, year: 2025, month: 4, day: 3, time: "05:00 PM", title: "Family Time", location: "Home", category: "Personal" },
+      { id: 4, year: 2025, month: 4, day: 4, time: "10:00 AM", title: "Weekly Review", location: "Desk", category: "Other" },
+      { id: 5, year: 2025, month: 4, day: 5, time: "09:00 AM", title: "OS Lecture", location: "Computer Building", category: "Class" },
+      { id: 6, year: 2025, month: 4, day: 5, time: "02:00 PM", title: "Library Study", location: "Central Library", category: "Academic" },
+      { id: 7, year: 2025, month: 4, day: 6, time: "06:00 PM", title: "Yoga Class", location: "Student Center", category: "Personal" },
+      { id: 8, year: 2025, month: 4, day: 7, time: "11:00 AM", title: "Data Structures", location: "Room 204", category: "Class" },
+      { id: 9, year: 2025, month: 4, day: 7, time: "08:00 PM", title: "Read Book", location: "Room", category: "Other" },
+      { id: 10, year: 2025, month: 4, day: 8, time: "10:00 AM", title: "Mid Sem Exam", location: "TPO Hall", category: "Academic" },
+      { id: 11, year: 2025, month: 4, day: 9, time: "11:00 AM", title: "Web Dev Lecture", location: "Online", category: "Class" },
+      { id: 12, year: 2025, month: 4, day: 9, time: "04:00 PM", title: "Hackathon Meet", location: "Innovation Hub", category: "Other" },
+      { id: 13, year: 2025, month: 4, day: 10, time: "09:00 AM", title: "Cycling", location: "Park Trail", category: "Personal" },
+      { id: 14, year: 2025, month: 4, day: 10, time: "07:30 PM", title: "Movie Night", location: "Cinema Hall", category: "Other" },
+      { id: 15, year: 2025, month: 4, day: 12, time: "09:30 AM", title: "CN Lecture", location: "Lecture Hall 1", category: "Class" },
+      { id: 16, year: 2025, month: 4, day: 12, time: "03:00 PM", title: "Group Discussion", location: "Room 102", category: "Academic" },
+      { id: 17, year: 2025, month: 4, day: 13, time: "07:00 PM", title: "Gym Workout", location: "Campus Gym", category: "Personal" },
+      { id: 18, year: 2025, month: 4, day: 14, time: "11:00 AM", title: "AI Lecture", location: "Seminar Hall", category: "Class" },
+      { id: 19, year: 2025, month: 4, day: 14, time: "06:00 PM", title: "Study Session", location: "Library", category: "Other" },
+      { id: 20, year: 2025, month: 4, day: 15, time: "10:00 AM", title: "Aptitude Test", location: "TPO Hall", category: "Academic" },
+      { id: 21, year: 2025, month: 4, day: 16, time: "11:00 AM", title: "Maths Lecture", location: "Math Dept", category: "Class" },
+      { id: 22, year: 2025, month: 4, day: 16, time: "05:00 PM", title: "Project Work", location: "Lab 2", category: "Other" },
+      { id: 23, year: 2025, month: 4, day: 17, time: "05:00 PM", title: "Outing With Friends", location: "Downtown Cafe", category: "Personal" },
+      { id: 24, year: 2025, month: 4, day: 18, time: "11:00 AM", title: "Plan Next Week", location: "Desk", category: "Other" },
+      { id: 25, year: 2025, month: 4, day: 19, time: "09:00 AM", title: "DSA Lecture", location: "CS Building", category: "Class" },
+      { id: 26, year: 2025, month: 4, day: 19, time: "02:00 PM", title: "Library Study", location: "Library", category: "Academic" },
+      { id: 27, year: 2025, month: 4, day: 20, time: "06:30 PM", title: "Yoga Class", location: "Gym Ground", category: "Personal" },
+      { id: 28, year: 2025, month: 4, day: 21, time: "11:00 AM", title: "DBMS Lab", location: "Lab 5", category: "Class" },
+      { id: 29, year: 2025, month: 4, day: 21, time: "08:00 PM", title: "Revision", location: "Room", category: "Other" },
+      { id: 30, year: 2025, month: 4, day: 22, time: "10:00 AM", title: "ML Mid Sem", location: "Exam Hall 1", category: "Academic" },
+      { id: 31, year: 2025, month: 4, day: 23, time: "11:00 AM", title: "Web Dev Lecture", location: "Online", category: "Class" },
+      { id: 32, year: 2025, month: 4, day: 23, time: "04:00 PM", title: "Hackathon Meet", location: "Club House", category: "Other" },
+      { id: 33, year: 2025, month: 4, day: 24, time: "09:00 AM", title: "Badminton", location: "Sports Complex", category: "Personal" },
+      { id: 34, year: 2025, month: 4, day: 24, time: "07:00 PM", title: "Family Dinner", location: "Home", category: "Other" },
+      { id: 35, year: 2025, month: 4, day: 26, time: "09:30 AM", title: "CN Lecture", location: "Room 101", category: "Class" },
+      { id: 36, year: 2025, month: 4, day: 26, time: "03:00 PM", title: "Group Discussion", location: "Room 105", category: "Academic" },
+      { id: 37, year: 2025, month: 4, day: 27, time: "07:00 PM", title: "Gym Workout", location: "Campus Gym", category: "Personal" },
+      { id: 38, year: 2025, month: 4, day: 28, time: "11:00 AM", title: "AI Lecture", location: "Lecture Hall 2", category: "Class" },
+      { id: 39, year: 2025, month: 4, day: 28, time: "06:00 PM", title: "Study Session", location: "Study Hub", category: "Other" },
+      { id: 40, year: 2025, month: 4, day: 29, time: "10:00 AM", title: "Seminar", location: "Main Auditorium", category: "Academic" },
+      { id: 41, year: 2025, month: 4, day: 30, time: "11:00 AM", title: "Maths Lecture", location: "Math Dept", category: "Class" },
+      { id: 42, year: 2025, month: 4, day: 30, time: "05:00 PM", title: "Project Work", location: "Lab 1", category: "Other" },
+      { id: 43, year: 2025, month: 4, day: 31, time: "05:00 PM", title: "Weekend Relaxation", location: "Hostel Terrace", category: "Personal" }
+    ];
+
+    function getBadgeClass(cat) {
+      switch(cat) {
+        case 'Academic': return 'badge-academic';
+        case 'Class': return 'badge-class';
+        case 'Personal': return 'badge-personal';
+        default: return 'badge-other';
+      }
+    }
+
+    function getCategoryColor(cat) {
+      switch(cat) {
+        case 'Academic': return '#8b5cf6';
+        case 'Class': return '#38bdf8';
+        case 'Personal': return '#22c55e';
+        default: return '#f97316';
+      }
+    }
+
+    // Refresh and re-render all 3 dynamic components
+    function updateAllCalendars() {
+      // 1. Update Header Labels
+      const monthYearStr = `${months[viewMonth]} ${viewYear}`;
+      document.getElementById('currentMonthLabel').textContent = monthYearStr;
+      document.getElementById('miniCalMonthLabel').textContent = monthYearStr;
+
+      const dayOfWeek = weekdays[selectedDate.getDay()];
+      document.getElementById('topHeaderDate').textContent = `${dayOfWeek}, ${selectedDate.getDate()} ${months[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`;
+
+      // 2. Render Main Calendar Grid
+      renderMainCalendar();
+
+      // 3. Render Mini Calendar Widget
+      renderMiniCalendar();
+
+      // 4. Render Upcoming Events
+      renderUpcomingList();
+
+      lucide.createIcons();
+    }
+
+    function renderMainCalendar() {
+      const container = document.getElementById('mainGridCells');
+      container.innerHTML = '';
+
+      const firstDayIndex = new Date(viewYear, viewMonth, 1).getDay();
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
+
+      // Previous month days fill
+      for (let i = firstDayIndex; i > 0; i--) {
+        const dayNum = prevMonthDays - i + 1;
+        const cell = document.createElement('div');
+        cell.className = 'day-cell faded';
+        cell.innerHTML = `<div class="day-cell-top"><span class="day-number">${dayNum}</span></div>`;
+        container.appendChild(cell);
+      }
+
+      // Current month days
+      for (let d = 1; d <= daysInMonth; d++) {
+        const cell = document.createElement('div');
+        cell.className = 'day-cell';
+
+        const isSelected = selectedDate.getFullYear() === viewYear && selectedDate.getMonth() === viewMonth && selectedDate.getDate() === d;
+        if (isSelected) cell.classList.add('selected-date');
+
+        const dayEvents = eventsDatabase.filter(e => e.year === viewYear && e.month === viewMonth && e.day === d);
+
+        let eventsHTML = dayEvents.map(e => `
+          <div class="event-badge ${getBadgeClass(e.category)}" onclick="event.stopPropagation(); viewEvent('${e.title}', '${e.time}', '${e.location}', '${e.category}', '${d} ${months[viewMonth]} ${viewYear}')">
+            <strong>${e.time}</strong> ${e.title}
+          </div>
+        `).join('');
+
+        cell.innerHTML = `
+          <div class="day-cell-top">
+            <span class="day-number ${isSelected ? 'today-badge' : ''}">${d}</span>
+          </div>
+          ${eventsHTML}
+        `;
+
+        cell.onclick = () => {
+          selectedDate = new Date(viewYear, viewMonth, d);
+          updateAllCalendars();
+        };
+
+        container.appendChild(cell);
+      }
+
+      // Next month padding cells
+      const totalCells = firstDayIndex + daysInMonth;
+      const remaining = (totalCells % 7 === 0) ? 0 : 7 - (totalCells % 7);
+      for (let j = 1; j <= remaining; j++) {
+        const cell = document.createElement('div');
+        cell.className = 'day-cell faded';
+        cell.innerHTML = `<div class="day-cell-top"><span class="day-number">${j}</span></div>`;
+        container.appendChild(cell);
+      }
+    }
+
+    function renderMiniCalendar() {
+      const container = document.getElementById('miniCalGrid');
+      container.innerHTML = `
+        <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+      `;
+
+      const firstDayIndex = new Date(viewYear, viewMonth, 1).getDay();
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
+
+      for (let i = firstDayIndex; i > 0; i--) {
+        const span = document.createElement('span');
+        span.className = 'mini-day faded';
+        span.textContent = prevMonthDays - i + 1;
+        container.appendChild(span);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const span = document.createElement('span');
+        span.className = 'mini-day';
+        span.textContent = d;
+
+        if (selectedDate.getFullYear() === viewYear && selectedDate.getMonth() === viewMonth && selectedDate.getDate() === d) {
+          span.classList.add('active');
+        }
+
+        span.onclick = () => {
+          selectedDate = new Date(viewYear, viewMonth, d);
+          updateAllCalendars();
+        };
+
+        container.appendChild(span);
+      }
+
+      const totalCells = firstDayIndex + daysInMonth;
+      const remaining = (totalCells % 7 === 0) ? 0 : 7 - (totalCells % 7);
+      for (let j = 1; j <= remaining; j++) {
+        const span = document.createElement('span');
+        span.className = 'mini-day faded';
+        span.textContent = j;
+        container.appendChild(span);
+      }
+    }
+
+    function renderUpcomingList() {
+      const widgetContainer = document.getElementById('upcomingWidgetList');
+      const modalContainer = document.getElementById('allEventsModalList');
+      widgetContainer.innerHTML = '';
+      modalContainer.innerHTML = '';
+
+      // Filter upcoming events starting on or after selected date in the current view
+      const sortedEvents = [...eventsDatabase].sort((a, b) => {
+        return new Date(a.year, a.month, a.day) - new Date(b.year, b.month, b.day);
+      });
+
+      const upcoming = sortedEvents.filter(e => {
+        const evDate = new Date(e.year, e.month, e.day);
+        const selDateOnly = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate());
+        return evDate >= selDateOnly;
+      });
+
+      const displayList = upcoming.length > 0 ? upcoming : sortedEvents;
+
+      displayList.slice(0, 4).forEach(e => {
+        const item = document.createElement('div');
+        item.className = 'upcoming-item';
+        item.onclick = () => viewEvent(e.title, e.time, e.location, e.category, `${e.day} ${months[e.month]} ${e.year}`);
+        item.innerHTML = `
+          <span class="dot" style="background: ${getCategoryColor(e.category)}; margin-top: 4px;"></span>
+          <div>
+            <h4>${e.title}</h4>
+            <p>${e.day} ${months[e.month]}, ${e.time}</p>
+            <p>${e.location}</p>
+          </div>
+        `;
+        widgetContainer.appendChild(item);
+      });
+
+      displayList.forEach(e => {
+        const item = document.createElement('div');
+        item.className = 'upcoming-item';
+        item.onclick = () => {
+          closeModal('upcomingModal');
+          viewEvent(e.title, e.time, e.location, e.category, `${e.day} ${months[e.month]} ${e.year}`);
+        };
+        item.innerHTML = `
+          <span class="dot" style="background: ${getCategoryColor(e.category)}; margin-top: 4px;"></span>
+          <div>
+            <h4>${e.title}</h4>
+            <p>${e.day} ${months[e.month]} ${e.year}, ${e.time} • ${e.location}</p>
+          </div>
+        `;
+        modalContainer.appendChild(item);
+      });
+    }
+
+    // Navigation Handlers
+    function shiftMonth(delta) {
+      viewMonth += delta;
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      updateAllCalendars();
+    }
+
+    function goToToday() {
+      selectedDate = new Date(2025, 4, 22); // Reset to base mock date
+      viewYear = selectedDate.getFullYear();
+      viewMonth = selectedDate.getMonth();
+      updateAllCalendars();
+    }
+
+    function openMonthPicker() {
+      const pick = prompt("Enter Month and Year (e.g., October 2025 or 10/2025):", `${months[viewMonth]} ${viewYear}`);
+      if (pick) {
+        const parts = pick.trim().split(/[\s/]+/);
+        if (parts.length === 2) {
+          let m = parseInt(parts[0], 10);
+          let y = parseInt(parts[1], 10);
+          if (isNaN(m)) {
+            m = months.findIndex(name => name.toLowerCase().startsWith(parts[0].toLowerCase()));
+          } else {
+            m = m - 1;
+          }
+          if (m >= 0 && m <= 11 && !isNaN(y)) {
+            viewMonth = m;
+            viewYear = y;
+            selectedDate = new Date(viewYear, viewMonth, 1);
+            updateAllCalendars();
+          } else {
+            alert("Invalid date format entered.");
+          }
+        }
+      }
+    }
+
+    // Modal Actions
+    function openModal(id) {
+      document.getElementById(id).classList.add('active');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+
+    function viewEvent(title, time, location, category, dateStr) {
+      document.getElementById('modalEventTitle').textContent = title;
+      document.getElementById('modalEventDate').textContent = dateStr || `${selectedDate.getDate()} ${months[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`;
+      document.getElementById('modalEventTime').textContent = time;
+      document.getElementById('modalEventLocation').textContent = location;
+      document.getElementById('modalEventCategory').textContent = category;
+      openModal('viewEventModal');
+    }
+
+    function handleCreateEvent(e) {
+      e.preventDefault();
+      const title = document.getElementById('newEventName').value;
+      const category = document.getElementById('newEventCategory').value;
+      const dateTimeVal = document.getElementById('newEventDateTime').value;
+      const location = document.getElementById('newEventLocation').value || 'Location TBD';
+
+      if (!dateTimeVal) return;
+
+      const dateObj = new Date(dateTimeVal);
+      const hours = dateObj.getHours();
+      const minutes = dateObj.getMinutes();
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      const formattedTime = `${hours % 12 || 12}:${minutes < 10 ? '0' + minutes : minutes} ${ampm}`;
+
+      const newEv = {
+        id: Date.now(),
+        year: dateObj.getFullYear(),
+        month: dateObj.getMonth(),
+        day: dateObj.getDate(),
+        time: formattedTime,
+        title: title,
+        location: location,
+        category: category
+      };
+
+      eventsDatabase.push(newEv);
+      selectedDate = dateObj;
+      viewYear = dateObj.getFullYear();
+      viewMonth = dateObj.getMonth();
+
+      closeModal('addEventModal');
+      document.getElementById('newEventName').value = '';
+      document.getElementById('newEventLocation').value = '';
+      document.getElementById('newEventDateTime').value = '';
+
+      updateAllCalendars();
+      alert('Event added successfully!');
+    }
+
+    function toggleAppleSync() {
+      const btn = document.getElementById('appleSyncBtn');
+      btn.outerHTML = '<span class="status-tag"><i data-lucide="check-circle-2" style="width: 13px;"></i> Connected</span>';
+      lucide.createIcons();
+    }
+
+    // Initial Render
+    updateAllCalendars();
+  </script>
+</body>
+</html>

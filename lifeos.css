@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LifeOS - Sign In</title>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --bg-main: #03030a;
+      --card-bg: rgba(18, 18, 38, 0.65);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --input-bg: rgba(13, 13, 28, 0.8);
+      --input-border: rgba(255, 255, 255, 0.12);
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --accent-purple: #8b5cf6;
+      --accent-blue: #3b82f6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      color: var(--text-main);
+    }
+
+    /* Mobile Container with Subdued Grid Effect */
+    .app-screen {
+      width: 100%;
+      max-width: 390px;
+      height: 844px;
+      background: 
+        linear-gradient(to bottom, rgba(15, 12, 38, 0.8), rgba(3, 3, 10, 0.95)),
+        radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.15), transparent 70%),
+        radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 20px 20px;
+      border-radius: 36px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Header Nav */
+    .header-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      z-index: 2;
+    }
+
+    .back-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text-main);
+      background: transparent;
+      border: none;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* Theme Toggle Pill */
+    .theme-toggle {
+      display: flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .toggle-icon {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      color: var(--text-muted);
+    }
+
+    .toggle-icon.active {
+      background: #6366f1;
+      color: #fff;
+    }
+
+    /* Main Glass Card */
+    .form-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 28px 20px;
+      display: flex;
+      flex-direction: column;
+      z-index: 2;
+    }
+
+    .welcome-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .welcome-subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    /* Form Fields */
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .input-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 14px;
+      color: var(--text-muted);
+      width: 18px;
+      height: 18px;
+    }
+
+    .input-icon-right {
+      position: absolute;
+      right: 14px;
+      color: var(--text-muted);
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+
+    .custom-input {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 12px;
+      padding: 14px 14px 14px 42px;
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .custom-input:focus {
+      border-color: var(--accent-purple);
+    }
+
+    .custom-input::placeholder {
+      color: #475569;
+    }
+
+    .forgot-link {
+      align-self: flex-end;
+      color: #a78bfa;
+      font-size: 13px;
+      text-decoration: none;
+      margin-top: 4px;
+      margin-bottom: 20px;
+    }
+
+    /* Sign In Button */
+    .btn-signin {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      color: white;
+      background: linear-gradient(135deg, #7c3aed 0%, #3b82f6 100%);
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(124, 58, 237, 0.35);
+      margin-bottom: 24px;
+    }
+
+    /* Divider */
+    .divider {
+      display: flex;
+      align-items: center;
+      text-align: center;
+      color: #475569;
+      font-size: 12px;
+      margin-bottom: 20px;
+    }
+
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .divider span {
+      padding: 0 10px;
+    }
+
+    /* Social Logins */
+    .social-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .social-icon-box {
+      width: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      padding-right: 12px;
+      margin-right: 12px;
+    }
+
+    .social-text {
+      flex: 1;
+      text-align: center;
+      font-size: 14px;
+      color: var(--text-main);
+      font-weight: 500;
+      margin-left: -28px; /* Counter balances the icon width to center text perfectly */
+    }
+
+    /* Footer Text */
+    .signup-text {
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 16px;
+    }
+
+    .signup-text a {
+      color: #a78bfa;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    /* Bottom Security Badge */
+    .security-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--text-muted);
+      font-size: 12px;
+      margin-top: 10px;
+    }
+
+    .security-badge svg {
+      width: 16px;
+      height: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-screen">
+    
+    <!-- Top Nav Header -->
+    <div class="header-nav">
+      <button class="back-btn">
+        <i data-lucide="arrow-left"></i> Back
+      </button>
+
+      <div class="theme-toggle">
+        <div class="toggle-icon"><i data-lucide="sun" style="width:14px; height:14px;"></i></div>
+        <div class="toggle-icon active"><i data-lucide="moon" style="width:14px; height:14px;"></i></div>
+      </div>
+    </div>
+
+    <!-- Main Card -->
+    <div class="form-card">
+      <h1 class="welcome-title">Welcome Back! 👋</h1>
+      <p class="welcome-subtitle">Sign in to continue to LifeOS</p>
+
+      <form onsubmit="event.preventDefault();">
+        <!-- Email Input -->
+        <div class="input-group">
+          <label class="input-label">Email or Phone</label>
+          <div class="input-wrapper">
+            <i data-lucide="mail" class="input-icon"></i>
+            <input type="text" class="custom-input" placeholder="Enter your email or phone number" />
+          </div>
+        </div>
+
+        <!-- Password Input -->
+        <div class="input-group">
+          <label class="input-label">Password</label>
+          <div class="input-wrapper">
+            <i data-lucide="lock" class="input-icon"></i>
+            <input type="password" class="custom-input" placeholder="Enter your password" />
+            <i data-lucide="eye-off" class="input-icon-right"></i>
+          </div>
+        </div>
+
+        <!-- Forgot Password -->
+        <div style="display: flex; justify-content: flex-end;">
+          <a href="#" class="forgot-link">Forgot Password?</a>
+        </div>
+
+        <!-- Submit Button -->
+        <button type="submit" class="btn-signin">Sign In</button>
+      </form>
+
+      <!-- Divider -->
+      <div class="divider">
+        <span>or continue with</span>
+      </div>
+
+      <!-- Social Logins -->
+      <button class="social-btn">
+        <div class="social-icon-box">
+          <!-- Google SVG -->
+          <svg width="18" height="18" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.1c-.22-.66-.35-1.36-.35-2.1s.13-1.44.35-2.1V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.62z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+          </svg>
+        </div>
+        <span class="social-text">Google</span>
+      </button>
+
+      <button class="social-btn">
+        <div class="social-icon-box">
+          <!-- Apple SVG -->
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="white">
+            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.32c.62-.75 1.04-1.8 0.93-2.85-.9.04-2 0.6-2.65 1.35-.58.67-1.09 1.75-.95 2.8.99.08 2.03-.53 2.67-1.3"/>
+          </svg>
+        </div>
+        <span class="social-text">Apple</span>
+      </button>
+
+      <button class="social-btn">
+        <div class="social-icon-box">
+          <!-- Microsoft SVG -->
+          <svg width="18" height="18" viewBox="0 0 23 23">
+            <path fill="#f35325" d="M1 1h10v10H1z"/>
+            <path fill="#81bc06" d="M12 1h10v10H12z"/>
+            <path fill="#05a6f0" d="M1 12h10v10H1z"/>
+            <path fill="#ffba08" d="M12 12h10v10H12z"/>
+          </svg>
+        </div>
+        <span class="social-text">Microsoft</span>
+      </button>
+
+      <!-- Bottom Sign Up Link -->
+      <p class="signup-text">
+        Don’t have an account? <a href="#">Sign Up</a>
+      </p>
+    </div>
+
+    <!-- Security Indicator -->
+    <div class="security-badge">
+      <i data-lucide="shield-check"></i>
+      <span>Your data is encrypted and secure</span>
+    </div>
+
+  </div>
+
+  <script>
+    // Initialize icons
+    lucide.createIcons();
+  </script>
+</body>
+</html>
